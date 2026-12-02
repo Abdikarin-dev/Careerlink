@@ -119,4 +119,4 @@ careerlink/
 1. Create a feature branch from `main` (never push directly to `main`).
 2. Work only within your assigned feature module or documentation scope.
 3. Run `npm run typecheck`, `npm run lint`, and `npm run build` inside `frontend/` before opening a Pull Request.
-4. Open a Pull Request on GitHub for review and CI verification before merging.
+4. Open a Pull Request on GitHub for review and CI verification before merging..
