@@ -1,10 +1,68 @@
-export function App() {
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { useAuth } from './hooks/useAuth'
+import { Loading } from './components/Loading'
+import DashboardLayout from './layouts/DashboardLayout'
+import HomePage from './pages/HomePage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import NotFoundPage from './pages/NotFoundPage'
+import ProfilePage from './features/profile/ProfilePage'
+
+// Temporary page for routes whose page is not finished yet.
+// Replace with the real component when the owner merges it.
+function ComingSoon({ title }: { title: string }) {
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "2rem" }}>
-      <h1>CareerLink</h1>
-      <p>Peer-to-peer skill exchange and mentorship platform.</p>
-    </main>
-  );
+    <section className="coming-soon">
+      <h1>{title}</h1>
+      <p>This page is still being built.</p>
+    </section>
+  )
 }
 
-export default App;
+function ProtectedRoute() {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+
+  if (loading) return <Loading fullScreen />
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+
+  return <Outlet />
+}
+
+function GuestRoute() {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
+
+  if (loading) return <Loading fullScreen />
+  if (user) return <Navigate to={from} replace />
+
+  return <Outlet />
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<DashboardLayout />}>
+          <Route path="/dashboard" element={<ComingSoon title="Dashboard" />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/skills" element={<ComingSoon title="Skills" />} />
+          <Route path="/matching" element={<ComingSoon title="Matching" />} />
+          <Route path="/requests" element={<ComingSoon title="Requests" />} />
+          <Route path="/sessions" element={<ComingSoon title="Sessions" />} />
+          <Route path="/notifications" element={<ComingSoon title="Notifications" />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
+}
