@@ -67,3 +67,7 @@ export const profileService = {
 };
 
 export default profileService;
+
+export const getProfile = (...args: Parameters<typeof profileService.getProfile>) => profileService.getProfile(...args);
+
+export const updateProfile = (...args: Parameters<typeof profileService.updateProfile>) => profileService.updateProfile(...args);
