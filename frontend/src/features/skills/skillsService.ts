@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+﻿import { supabase } from '../../lib/supabase';
 
 export type SkillType = 'offered' | 'wanted';
 export type SkillLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
@@ -23,7 +23,9 @@ export interface CreateSkillInput {
 const skillsTable = () => (supabase as any).from('skills');
 
 const normalizeSkillLevel = (level: unknown): SkillLevel => {
-  if (level === 'Beginner' || level === 'Intermediate' || level === 'Advanced' || level === 'Expert') return level;
+  if (level === 'Beginner' || level === 'Intermediate' || level === 'Advanced' || level === 'Expert') {
+    return level;
+  }
   return 'Intermediate';
 };
 
@@ -49,7 +51,12 @@ export async function getSkills(type?: SkillType): Promise<Skill[]> {
 
 export async function createSkill(input: CreateSkillInput): Promise<Skill> {
   const { data: authData } = await supabase.auth.getUser();
-  const payload: Record<string, unknown> = { name: input.name.trim(), category: input.category.trim(), level: input.level, type: input.type };
+  const payload: Record<string, unknown> = {
+    name: input.name.trim(),
+    category: input.category.trim(),
+    level: input.level,
+    type: input.type,
+  };
   if (authData?.user?.id) payload.user_id = authData.user.id;
   const { data, error } = await skillsTable().insert(payload).select('*').single();
   if (error) throw new Error(error.message);
