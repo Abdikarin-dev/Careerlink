@@ -1,81 +1,72 @@
-﻿cd C:\Users\LENOVO\Careerlink\frontend
-@'
-import { supabase } from '../../lib/supabase';
+﻿import { supabase } from '../../lib/supabase';
 
-export interface UserProfile {
+export type SkillType = 'offered' | 'wanted';
+export type SkillLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
+
+export interface Skill {
   id: string;
-  full_name: string;
-  major: string;
-  bio: string;
-  username?: string | null;
-  avatar_url?: string | null;
-  university?: string | null;
-  department?: string | null;
-  graduation_year?: number | null;
-  year_of_study?: string | null;
-  availability?: string | null;
+  user_id?: string;
+  name: string;
+  category: string;
+  level: SkillLevel;
+  type: SkillType;
   created_at?: string;
-  updated_at?: string;
+}
+
+export interface CreateSkillInput {
+  name: string;
+  category: string;
+  level: SkillLevel;
+  type: SkillType;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const profilesTable = () => (supabase as any).from('profiles');
+const skillsTable = () => (supabase as any).from('skills');
 
-const normalizeProfile = (row: Record<string, unknown> | null | undefined, fallbackId = 'current-user'): UserProfile => ({
-  id: typeof row?.id === 'string' && row.id.length > 0 ? row.id : fallbackId,
-  full_name: typeof row?.full_name === 'string' ? row.full_name : '',
-  major: typeof row?.major === 'string' ? row.major : typeof row?.department === 'string' ? row.department : '',
-  bio: typeof row?.bio === 'string' ? row.bio : '',
-  username: typeof row?.username === 'string' || row?.username === null ? row.username : undefined,
-  avatar_url: typeof row?.avatar_url === 'string' || row?.avatar_url === null ? row.avatar_url : undefined,
-  university: typeof row?.university === 'string' || row?.university === null ? row.university : undefined,
-  department: typeof row?.department === 'string' || row?.department === null ? row.department : undefined,
-  graduation_year:
-    typeof row?.graduation_year === 'number' || row?.graduation_year === null ? row.graduation_year : undefined,
-  year_of_study:
-    typeof row?.year_of_study === 'string' || row?.year_of_study === null ? row.year_of_study : undefined,
-  availability:
-    typeof row?.availability === 'string' || row?.availability === null ? row.availability : undefined,
-  created_at: typeof row?.created_at === 'string' ? row.created_at : undefined,
-  updated_at: typeof row?.updated_at === 'string' ? row.updated_at : undefined,
+const normalizeSkillLevel = (level: unknown): SkillLevel => {
+  if (level === 'Beginner' || level === 'Intermediate' || level === 'Advanced' || level === 'Expert') {
+    return level;
+  }
+  return 'Intermediate';
+};
+
+const normalizeSkillType = (type: unknown): SkillType => {
+  return type === 'wanted' ? 'wanted' : 'offered';
+};
+
+const normalizeSkill = (row: Record<string, unknown>): Skill => ({
+  id: String(row.id ?? ''),
+  user_id: typeof row.user_id === 'string' ? row.user_id : undefined,
+  name: String(row.name ?? row.title ?? ''),
+  category: String(row.category ?? 'General'),
+  level: normalizeSkillLevel(row.level),
+  type: normalizeSkillType(row.type),
+  created_at: typeof row.created_at === 'string' ? row.created_at : undefined,
 });
 
-export async function getProfile(): Promise<UserProfile> {
-  const { data: authData } = await supabase.auth.getUser();
-  const userId = authData?.user?.id;
-
-  let query = profilesTable().select('*');
-  if (userId) {
-    query = query.eq('id', userId);
-  }
-
-  const { data, error } = await query.limit(1).maybeSingle();
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return normalizeProfile(data as Record<string, unknown> | null, userId ?? 'current-user');
+export async function getSkills(type?: SkillType): Promise<Skill[]> {
+  let query = skillsTable().select('*').order('created_at', { ascending: false });
+  if (type) query = query.eq('type', type);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (Array.isArray(data) ? data : []).map((row) => normalizeSkill(row as Record<string, unknown>));
 }
 
-export async function updateProfile(updates: Partial<UserProfile>): Promise<UserProfile> {
+export async function createSkill(input: CreateSkillInput): Promise<Skill> {
   const { data: authData } = await supabase.auth.getUser();
-  const userId = authData?.user?.id ?? updates.id ?? 'current-user';
-
-  const payload = {
-    ...updates,
-    id: userId,
-    updated_at: new Date().toISOString(),
+  const payload: Record<string, unknown> = {
+    name: input.name.trim(),
+    category: input.category.trim(),
+    level: input.level,
+    type: input.type,
   };
-
-  const { data, error } = await profilesTable()
-    .upsert(payload, { onConflict: 'id' })
-    .select('*')
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return normalizeProfile(data as Record<string, unknown> | null, userId);
+  if (authData?.user?.id) payload.user_id = authData.user.id;
+  const { data, error } = await skillsTable().insert(payload).select('*').single();
+  if (error) throw new Error(error.message);
+  return normalizeSkill(data as Record<string, unknown>);
 }
-'@ | Set-Content -Path src\features\profile\profileService.ts -Encoding UTF8
+
+export async function deleteSkill(id: string): Promise<void> {
+  const { error } = await skillsTable().delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
