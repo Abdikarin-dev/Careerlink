@@ -6,6 +6,13 @@ import { getProfile, updateProfile, type UserProfile } from './profileService';
 export const ProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>({
     id: 'current-user',
+    email: '',
+    username: null,
+    avatar_url: null,
+    year_of_study: null,
+    availability: null,
+    created_at: '',
+    updated_at: '',
     full_name: '',
     major: '',
     bio: '',
@@ -39,8 +46,8 @@ export const ProfilePage: React.FC = () => {
     try {
       const updated = await updateProfile({
         full_name: profile.full_name.trim(),
-        major: profile.major.trim(),
-        bio: profile.bio.trim(),
+        major: (profile.major ?? '').trim(),
+        bio: (profile.bio ?? '').trim(),
       });
       setProfile(updated);
       setStatusMessage('Profile saved successfully.');
