@@ -67,6 +67,10 @@ export default function LoginPage() {
             placeholder="Your password"
           />
 
+          <Link to="/forgot-password" className="forgot-link">
+            Forgot password?
+          </Link>
+
           <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
             {submitting ? 'Logging in...' : 'Log in'}
           </button>
