@@ -81,7 +81,7 @@ export const ProfilePage: React.FC = () => {
           <input
             id="full_name"
             type="text"
-            value={profile.full_name}
+            value={profile.full_name ?? ''}
             onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
             required
             style={{
@@ -101,7 +101,7 @@ export const ProfilePage: React.FC = () => {
           <input
             id="major"
             type="text"
-            value={profile.major}
+            value={profile.major ?? ''}
             onChange={(e) => setProfile({ ...profile, major: e.target.value })}
             required
             style={{
@@ -121,7 +121,7 @@ export const ProfilePage: React.FC = () => {
           <textarea
             id="bio"
             rows={4}
-            value={profile.bio}
+            value={profile.bio ?? ''}
             onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
             style={{
               width: '100%',
