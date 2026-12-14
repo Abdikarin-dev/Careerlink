@@ -20,7 +20,30 @@ export interface CreateSkillInput {
   type: SkillType;
 }
 
-const skillsTable = () => (supabase as any).from('skills');
+interface QueryResult {
+  data: unknown;
+  error: { message: string } | null;
+}
+
+interface SkillsQueryBuilder {
+  select: (columns: string) => SkillsQueryBuilder;
+  order: (column: string, options: { ascending: boolean }) => SkillsQueryBuilder;
+  eq: (column: string, value: string) => SkillsQueryBuilder;
+  insert: (values: Record<string, unknown>) => SkillsQueryBuilder;
+  delete: () => SkillsQueryBuilder;
+  single: () => Promise<QueryResult>;
+  then: Promise<QueryResult>['then'];
+}
+
+interface SupabaseClientLike {
+  from: (table: string) => SkillsQueryBuilder;
+  auth: {
+    getUser: () => Promise<{ data?: { user?: { id?: string } | null } }>;
+  };
+}
+
+const client = supabase as unknown as SupabaseClientLike;
+const skillsTable = () => client.from('skills');
 
 const normalizeSkillLevel = (level: unknown): SkillLevel => {
   if (level === 'Beginner' || level === 'Intermediate' || level === 'Advanced' || level === 'Expert') {
@@ -50,7 +73,7 @@ export async function getSkills(type?: SkillType): Promise<Skill[]> {
 }
 
 export async function createSkill(input: CreateSkillInput): Promise<Skill> {
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData } = await client.auth.getUser();
   const payload: Record<string, unknown> = {
     name: input.name.trim(),
     category: input.category.trim(),
