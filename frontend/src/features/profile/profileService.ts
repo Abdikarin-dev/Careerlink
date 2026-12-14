@@ -16,8 +16,28 @@ export interface UserProfile {
   updated_at?: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const profilesTable = () => (supabase as any).from('profiles');
+interface ProfileQueryResult {
+  data: unknown;
+  error: { message: string } | null;
+}
+
+interface ProfilesQueryBuilder {
+  select: (columns: string) => ProfilesQueryBuilder;
+  eq: (column: string, value: string) => ProfilesQueryBuilder;
+  limit: (count: number) => ProfilesQueryBuilder;
+  upsert: (values: Record<string, unknown>, options?: { onConflict?: string }) => ProfilesQueryBuilder;
+  maybeSingle: () => Promise<ProfileQueryResult>;
+}
+
+interface SupabaseProfileClientLike {
+  from: (table: string) => ProfilesQueryBuilder;
+  auth: {
+    getUser: () => Promise<{ data?: { user?: { id?: string } | null } }>;
+  };
+}
+
+const client = supabase as unknown as SupabaseProfileClientLike;
+const profilesTable = () => client.from('profiles');
 
 const normalizeProfile = (row: Record<string, unknown> | null | undefined, fallbackId = 'current-user'): UserProfile => ({
   id: typeof row?.id === 'string' && row.id.length > 0 ? row.id : fallbackId,
@@ -39,7 +59,7 @@ const normalizeProfile = (row: Record<string, unknown> | null | undefined, fallb
 });
 
 export async function getProfile(userIdParam?: string): Promise<UserProfile> {
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData } = await client.auth.getUser();
   const userId = userIdParam ?? authData?.user?.id;
 
   let query = profilesTable().select('*');
@@ -59,12 +79,12 @@ export async function updateProfile(
   userIdOrUpdates: string | Partial<UserProfile>,
   maybeUpdates?: Partial<UserProfile>,
 ): Promise<UserProfile> {
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData } = await client.auth.getUser();
   const isStringId = typeof userIdOrUpdates === 'string';
   const updates: Partial<UserProfile> = isStringId ? (maybeUpdates ?? {}) : userIdOrUpdates;
   const userId = (isStringId ? userIdOrUpdates : updates.id) ?? authData?.user?.id ?? 'current-user';
 
-  const payload = {
+  const payload: Record<string, unknown> = {
     ...updates,
     id: userId,
     updated_at: new Date().toISOString(),

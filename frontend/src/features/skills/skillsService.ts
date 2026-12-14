@@ -66,10 +66,15 @@ const normalizeSkill = (row: Record<string, unknown>): Skill => ({
 
 export async function getSkills(type?: SkillType): Promise<Skill[]> {
   let query = skillsTable().select('*').order('created_at', { ascending: false });
-  if (type) query = query.eq('type', type);
+  if (type) {
+    query = query.eq('type', type);
+  }
   const { data, error } = await query;
-  if (error) throw new Error(error.message);
-  return (Array.isArray(data) ? data : []).map((row) => normalizeSkill(row as Record<string, unknown>));
+  if (error) {
+    throw new Error(error.message);
+  }
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((row) => normalizeSkill(row as Record<string, unknown>));
 }
 
 export async function createSkill(input: CreateSkillInput): Promise<Skill> {
@@ -80,13 +85,19 @@ export async function createSkill(input: CreateSkillInput): Promise<Skill> {
     level: input.level,
     type: input.type,
   };
-  if (authData?.user?.id) payload.user_id = authData.user.id;
+  if (authData?.user?.id) {
+    payload.user_id = authData.user.id;
+  }
   const { data, error } = await skillsTable().insert(payload).select('*').single();
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(error.message);
+  }
   return normalizeSkill(data as Record<string, unknown>);
 }
 
 export async function deleteSkill(id: string): Promise<void> {
   const { error } = await skillsTable().delete().eq('id', id);
-  if (error) throw new Error(error.message);
+  if (error) {
+    throw new Error(error.message);
+  }
 }
