@@ -9,6 +9,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProfilePage from './features/profile/ProfilePage'
+import SessionsPage from './features/sessions/SessionsPage'
 
 // Temporary page for routes whose page is not finished yet.
 // Replace with the real component when the owner merges it.
@@ -63,7 +64,7 @@ export default function App() {
           <Route path="/skills" element={<ComingSoon title="Skills" />} />
           <Route path="/matching" element={<ComingSoon title="Matching" />} />
           <Route path="/requests" element={<ComingSoon title="Requests" />} />
-          <Route path="/sessions" element={<ComingSoon title="Sessions" />} />
+          <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/notifications" element={<ComingSoon title="Notifications" />} />
         </Route>
       </Route>
