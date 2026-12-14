@@ -1,20 +1,20 @@
 ﻿import { supabase } from '../../lib/supabase';
 
-export interface UserProfile {
+export interface StudentProfile {
   id: string;
+  email: string;
   full_name: string;
-  major: string;
-  bio: string;
-  username?: string | null;
-  avatar_url?: string | null;
-  university?: string | null;
-  department?: string | null;
-  graduation_year?: number | null;
-  year_of_study?: string | null;
-  availability?: string | null;
-  created_at?: string;
-  updated_at?: string;
+  username: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  major: string | null;
+  year_of_study: string | null;
+  availability: string | null;
+  created_at: string;
+  updated_at: string;
 }
+
+export type UserProfile = StudentProfile;
 
 interface ProfileQueryResult {
   data: unknown;
@@ -32,35 +32,43 @@ interface ProfilesQueryBuilder {
 interface SupabaseProfileClientLike {
   from: (table: string) => ProfilesQueryBuilder;
   auth: {
-    getUser: () => Promise<{ data?: { user?: { id?: string } | null } }>;
+    getUser: () => Promise<{ data?: { user?: { id?: string; email?: string } | null } }>;
   };
 }
 
 const client = supabase as unknown as SupabaseProfileClientLike;
 const profilesTable = () => client.from('profiles');
 
-const normalizeProfile = (row: Record<string, unknown> | null | undefined, fallbackId = 'current-user'): UserProfile => ({
-  id: typeof row?.id === 'string' && row.id.length > 0 ? row.id : fallbackId,
-  full_name: typeof row?.full_name === 'string' ? row.full_name : '',
-  major: typeof row?.major === 'string' ? row.major : typeof row?.department === 'string' ? row.department : '',
-  bio: typeof row?.bio === 'string' ? row.bio : '',
-  username: typeof row?.username === 'string' || row?.username === null ? row.username : undefined,
-  avatar_url: typeof row?.avatar_url === 'string' || row?.avatar_url === null ? row.avatar_url : undefined,
-  university: typeof row?.university === 'string' || row?.university === null ? row.university : undefined,
-  department: typeof row?.department === 'string' || row?.department === null ? row.department : undefined,
-  graduation_year:
-    typeof row?.graduation_year === 'number' || row?.graduation_year === null ? row.graduation_year : undefined,
-  year_of_study:
-    typeof row?.year_of_study === 'string' || row?.year_of_study === null ? row.year_of_study : undefined,
-  availability:
-    typeof row?.availability === 'string' || row?.availability === null ? row?.availability : undefined,
-  created_at: typeof row?.created_at === 'string' ? row.created_at : undefined,
-  updated_at: typeof row?.updated_at === 'string' ? row.updated_at : undefined,
-});
+const normalizeProfile = (
+  row: Record<string, unknown> | null | undefined,
+  fallbackId = 'current-user',
+  fallbackEmail = '',
+): StudentProfile => {
+  const now = new Date().toISOString();
+  return {
+    id: typeof row?.id === 'string' && row.id.length > 0 ? row.id : fallbackId,
+    email: typeof row?.email === 'string' ? row.email : fallbackEmail,
+    full_name: typeof row?.full_name === 'string' ? row.full_name : '',
+    username: typeof row?.username === 'string' ? row.username : null,
+    avatar_url: typeof row?.avatar_url === 'string' ? row.avatar_url : null,
+    bio: typeof row?.bio === 'string' ? row.bio : null,
+    major:
+      typeof row?.major === 'string'
+        ? row.major
+        : typeof row?.department === 'string'
+          ? row.department
+          : null,
+    year_of_study: typeof row?.year_of_study === 'string' ? row.year_of_study : null,
+    availability: typeof row?.availability === 'string' ? row.availability : null,
+    created_at: typeof row?.created_at === 'string' ? row.created_at : now,
+    updated_at: typeof row?.updated_at === 'string' ? row.updated_at : now,
+  };
+};
 
-export async function getProfile(userIdParam?: string): Promise<UserProfile> {
+export async function getProfile(userIdParam?: string): Promise<StudentProfile> {
   const { data: authData } = await client.auth.getUser();
   const userId = userIdParam ?? authData?.user?.id;
+  const userEmail = authData?.user?.email ?? '';
 
   let query = profilesTable().select('*');
   if (userId) {
@@ -72,21 +80,23 @@ export async function getProfile(userIdParam?: string): Promise<UserProfile> {
     throw new Error(error.message);
   }
 
-  return normalizeProfile(data as Record<string, unknown> | null, userId ?? 'current-user');
+  return normalizeProfile(data as Record<string, unknown> | null, userId ?? 'current-user', userEmail);
 }
 
 export async function updateProfile(
-  userIdOrUpdates: string | Partial<UserProfile>,
-  maybeUpdates?: Partial<UserProfile>,
-): Promise<UserProfile> {
+  userIdOrUpdates: string | Partial<StudentProfile>,
+  maybeUpdates?: Partial<StudentProfile>,
+): Promise<StudentProfile> {
   const { data: authData } = await client.auth.getUser();
   const isStringId = typeof userIdOrUpdates === 'string';
-  const updates: Partial<UserProfile> = isStringId ? (maybeUpdates ?? {}) : userIdOrUpdates;
+  const updates: Partial<StudentProfile> = isStringId ? (maybeUpdates ?? {}) : userIdOrUpdates;
   const userId = (isStringId ? userIdOrUpdates : updates.id) ?? authData?.user?.id ?? 'current-user';
+  const userEmail = updates.email ?? authData?.user?.email ?? '';
 
   const payload: Record<string, unknown> = {
     ...updates,
     id: userId,
+    email: userEmail,
     updated_at: new Date().toISOString(),
   };
 
@@ -99,5 +109,5 @@ export async function updateProfile(
     throw new Error(error.message);
   }
 
-  return normalizeProfile(data as Record<string, unknown> | null, userId);
+  return normalizeProfile(data as Record<string, unknown> | null, userId, userEmail);
 }
