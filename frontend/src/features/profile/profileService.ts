@@ -1,108 +1,69 @@
-﻿import { createClient } from '@supabase/supabase-js';
+﻿import { supabase } from '../../lib/supabase';
 
-export interface UserProfile {
+export interface StudentProfile {
   id: string;
   full_name: string;
-  major: string;
-  bio: string;
+  email: string;
+  university?: string;
+  department?: string;
+  graduation_year?: number;
+  bio?: string;
+  avatar_url?: string;
+  updated_at?: string;
+}
+
+export interface UpdateProfileInput {
+  full_name?: string;
+  university?: string;
+  department?: string;
+  graduation_year?: number;
+  bio?: string;
   avatar_url?: string;
 }
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+export const profileService = {
+  async getProfile(userId: string): Promise<StudentProfile | null> {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
 
-const supabaseClient =
-  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+    if (error) {
+      if (error.code === 'PGRST116') return null;
+      throw new Error(error.message);
+    }
 
-const LOCAL_PROFILE_KEY = 'careerlink_demo_profile_v1';
+    return data as StudentProfile;
+  },
 
-const DEFAULT_PROFILE: UserProfile = {
-  id: 'current-user',
-  full_name: 'Student Member',
-  major: 'Software Engineering',
-  bio: 'Passionate about peer-to-peer skill exchange and collaborative learning.',
+  async getCurrentUserProfile(): Promise<StudentProfile | null> {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) return null;
+    return this.getProfile(user.id);
+  },
+
+  async updateProfile(
+    userId: string,
+    updates: UpdateProfileInput
+  ): Promise<StudentProfile> {
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert({
+        id: userId,
+        ...updates,
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (error) throw new Error(error.message);
+    return data as StudentProfile;
+  },
 };
 
-function readLocalProfile(): UserProfile {
-  try {
-    const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
-    if (!raw) return DEFAULT_PROFILE;
-    return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
-  } catch {
-    return DEFAULT_PROFILE;
-  }
-}
-
-function writeLocalProfile(profile: UserProfile): void {
-  try {
-    localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
-  } catch {
-    // Ignore storage errors in restricted environments
-  }
-}
-
-export async function getProfile(userId?: string): Promise<UserProfile> {
-  if (!supabaseClient) {
-    return readLocalProfile();
-  }
-
-  try {
-    let query = supabaseClient.from('profiles').select('*');
-    if (userId) {
-      query = query.eq('id', userId);
-    }
-    const { data, error } = await query.maybeSingle();
-    if (error || !data) {
-      return readLocalProfile();
-    }
-    const normalized: UserProfile = {
-      id: String(data.id ?? 'current-user'),
-      full_name: String(data.full_name ?? data.name ?? DEFAULT_PROFILE.full_name),
-      major: String(data.major ?? data.department ?? DEFAULT_PROFILE.major),
-      bio: String(data.bio ?? DEFAULT_PROFILE.bio),
-      avatar_url: data.avatar_url ? String(data.avatar_url) : undefined,
-    };
-    writeLocalProfile(normalized);
-    return normalized;
-  } catch {
-    return readLocalProfile();
-  }
-}
-
-export async function updateProfile(updates: Partial<UserProfile>): Promise<UserProfile> {
-  const current = readLocalProfile();
-  const merged: UserProfile = {
-    ...current,
-    ...updates,
-    id: current.id || updates.id || 'current-user',
-  };
-  writeLocalProfile(merged);
-
-  if (!supabaseClient) {
-    return merged;
-  }
-
-  try {
-    const { data, error } = await supabaseClient
-      .from('profiles')
-      .upsert(merged, { onConflict: 'id' })
-      .select()
-      .maybeSingle();
-
-    if (!error && data) {
-      const saved: UserProfile = {
-        id: String(data.id ?? merged.id),
-        full_name: String(data.full_name ?? merged.full_name),
-        major: String(data.major ?? merged.major),
-        bio: String(data.bio ?? merged.bio),
-        avatar_url: data.avatar_url ? String(data.avatar_url) : merged.avatar_url,
-      };
-      writeLocalProfile(saved);
-      return saved;
-    }
-  } catch {
-    // Fallback to local state when backend table is not yet provisioned
-  }
-
-  return merged;
-}
+export default profileService;
