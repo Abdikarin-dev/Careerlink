@@ -20,10 +20,12 @@ export interface CreateSkillInput {
   type: SkillType;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const skillsTable = () => (supabase as any).from('skills');
+
 export const skillsService = {
   async getUserSkills(userId?: string): Promise<Skill[]> {
-    let query = supabase
-      .from('skills')
+    let query = skillsTable()
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -42,8 +44,7 @@ export const skillsService = {
       ...(userId ? { user_id: userId } : {}),
     };
 
-    const { data, error } = await supabase
-      .from('skills')
+    const { data, error } = await skillsTable()
       .insert([payload])
       .select()
       .single();
@@ -53,8 +54,7 @@ export const skillsService = {
   },
 
   async removeSkill(skillId: string): Promise<void> {
-    const { error } = await supabase
-      .from('skills')
+    const { error } = await skillsTable()
       .delete()
       .eq('id', skillId);
 
@@ -63,3 +63,5 @@ export const skillsService = {
 };
 
 export default skillsService;
+
+
