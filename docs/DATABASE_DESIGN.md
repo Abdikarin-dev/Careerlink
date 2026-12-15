@@ -1,6 +1,6 @@
 # CareerLink — Database Design
 
-CareerLink uses **Supabase (PostgreSQL)** with schema migrations in [0001_initial_schema.sql](../backend/supabase/migrations/0001_initial_schema.sql) and starter catalog data in [seed.sql](../backend/supabase/seed/seed.sql).
+CareerLink uses **Supabase (PostgreSQL)** with schema migrations in [0001_initial_schema.sql](../backend/supabase/migrations/0001_initial_schema.sql) and [0002_enhancements.sql](../backend/supabase/migrations/0002_enhancements.sql), plus starter catalog data in [seed.sql](../backend/supabase/seed/seed.sql).
 
 ## Entity Overview
 
@@ -33,7 +33,8 @@ erDiagram
 
 - **`handle_new_user()`**: Trigger on `auth.users` insert that automatically creates a matching row in `public.profiles`.
 - **`get_skill_matches(target_user_id uuid)`**: RPC function that scores complementary peers based on `offered` vs `wanted` skills (bonus score for mutual two-way matches).
-- **Notification triggers**: Automatically insert notifications when exchange requests are created/accepted, sessions are scheduled/cancelled, or session reviews are submitted.
+- **`get_user_rating_summary(target_user_id uuid)`**: RPC function returning `average_rating` and `total_reviews` for a user's profile.
+- **Notification triggers**: Automatically insert notifications when exchange requests are created/accepted, messages are sent, sessions are scheduled/cancelled, or session reviews are submitted.
 
 ## Security (Row-Level Security)
 

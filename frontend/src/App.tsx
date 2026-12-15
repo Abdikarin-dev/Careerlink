@@ -1,13 +1,19 @@
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { useAuth } from "./hooks/useAuth";
-import { Loading } from "./components/Loading";
-import DashboardLayout from "./layouts/DashboardLayout";
-import HomePage from "./pages/HomePage";
-import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import NotFoundPage from "./pages/NotFoundPage";
-import ProfilePage from "./features/profile/ProfilePage";
-import NotificationsPage from "./features/notifications/NotificationsPage";
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { useAuth } from './hooks/useAuth'
+import { Loading } from './components/Loading'
+import DashboardLayout from './layouts/DashboardLayout'
+import HomePage from './pages/HomePage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import NotFoundPage from './pages/NotFoundPage'
+import DashboardPage from './pages/DashboardPage'
+import ProfilePage from './features/profile/ProfilePage'
+import MatchingPage from './features/matching/MatchingPage'
+import RequestsPage from './features/requests/RequestsPage'
+import SessionsPage from './features/sessions/SessionsPage'
+import NotificationsPage from './features/notifications/NotificationsPage'
 
 // Temporary page for routes whose page is not finished yet.
 // Replace with the real component when the owner merges it.
@@ -51,20 +57,21 @@ export default function App() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
+
+      {/* not a guest route: the email link logs the user in before showing this page */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<ComingSoon title="Dashboard" />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/skills" element={<ComingSoon title="Skills" />} />
-          <Route path="/matching" element={<ComingSoon title="Matching" />} />
-          <Route path="/requests" element={<ComingSoon title="Requests" />} />
-          <Route path="/sessions" element={<ComingSoon title="Sessions" />} />
-          <Route
-            path="/notifications"
-            element={<NotificationsPage />}
-          />
+          <Route path="/matching" element={<MatchingPage />} />
+          <Route path="/requests" element={<RequestsPage />} />
+          <Route path="/sessions" element={<SessionsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
 
