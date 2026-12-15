@@ -8,7 +8,10 @@ import RegisterPage from './pages/RegisterPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import NotFoundPage from './pages/NotFoundPage'
+import DashboardPage from './pages/DashboardPage'
 import ProfilePage from './features/profile/ProfilePage'
+import MatchingPage from './features/matching/MatchingPage'
+import RequestsPage from './features/requests/RequestsPage'
 import SessionsPage from './features/sessions/SessionsPage'
 
 // Temporary page for routes whose page is not finished yet.
@@ -59,11 +62,11 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<ComingSoon title="Dashboard" />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/skills" element={<ComingSoon title="Skills" />} />
-          <Route path="/matching" element={<ComingSoon title="Matching" />} />
-          <Route path="/requests" element={<ComingSoon title="Requests" />} />
+          <Route path="/matching" element={<MatchingPage />} />
+          <Route path="/requests" element={<RequestsPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/notifications" element={<ComingSoon title="Notifications" />} />
         </Route>
