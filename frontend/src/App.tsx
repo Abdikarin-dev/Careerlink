@@ -1,12 +1,13 @@
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { useAuth } from './hooks/useAuth'
-import { Loading } from './components/Loading'
-import DashboardLayout from './layouts/DashboardLayout'
-import HomePage from './pages/HomePage'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import NotFoundPage from './pages/NotFoundPage'
-import ProfilePage from './features/profile/ProfilePage'
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { useAuth } from "./hooks/useAuth";
+import { Loading } from "./components/Loading";
+import DashboardLayout from "./layouts/DashboardLayout";
+import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import ProfilePage from "./features/profile/ProfilePage";
+import NotificationsPage from "./features/notifications/NotificationsPage";
 
 // Temporary page for routes whose page is not finished yet.
 // Replace with the real component when the owner merges it.
@@ -16,28 +17,30 @@ function ComingSoon({ title }: { title: string }) {
       <h1>{title}</h1>
       <p>This page is still being built.</p>
     </section>
-  )
+  );
 }
 
 function ProtectedRoute() {
-  const { user, loading } = useAuth()
-  const location = useLocation()
+  const { user, loading } = useAuth();
+  const location = useLocation();
 
-  if (loading) return <Loading fullScreen />
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (loading) return <Loading fullScreen />;
+  if (!user)
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
-  return <Outlet />
+  return <Outlet />;
 }
 
 function GuestRoute() {
-  const { user, loading } = useAuth()
-  const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  const from =
+    (location.state as { from?: string } | null)?.from ?? "/dashboard";
 
-  if (loading) return <Loading fullScreen />
-  if (user) return <Navigate to={from} replace />
+  if (loading) return <Loading fullScreen />;
+  if (user) return <Navigate to={from} replace />;
 
-  return <Outlet />
+  return <Outlet />;
 }
 
 export default function App() {
@@ -58,11 +61,14 @@ export default function App() {
           <Route path="/matching" element={<ComingSoon title="Matching" />} />
           <Route path="/requests" element={<ComingSoon title="Requests" />} />
           <Route path="/sessions" element={<ComingSoon title="Sessions" />} />
-          <Route path="/notifications" element={<ComingSoon title="Notifications" />} />
+          <Route
+            path="/notifications"
+            element={<NotificationsPage />}
+          />
         </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
-  )
+  );
 }
