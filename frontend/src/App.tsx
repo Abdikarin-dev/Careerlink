@@ -13,6 +13,7 @@ import ProfilePage from './features/profile/ProfilePage'
 import MatchingPage from './features/matching/MatchingPage'
 import RequestsPage from './features/requests/RequestsPage'
 import SessionsPage from './features/sessions/SessionsPage'
+import NotificationsPage from './features/notifications/NotificationsPage'
 
 // Temporary page for routes whose page is not finished yet.
 // Replace with the real component when the owner merges it.
@@ -22,28 +23,30 @@ function ComingSoon({ title }: { title: string }) {
       <h1>{title}</h1>
       <p>This page is still being built.</p>
     </section>
-  )
+  );
 }
 
 function ProtectedRoute() {
-  const { user, loading } = useAuth()
-  const location = useLocation()
+  const { user, loading } = useAuth();
+  const location = useLocation();
 
-  if (loading) return <Loading fullScreen />
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (loading) return <Loading fullScreen />;
+  if (!user)
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
-  return <Outlet />
+  return <Outlet />;
 }
 
 function GuestRoute() {
-  const { user, loading } = useAuth()
-  const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  const from =
+    (location.state as { from?: string } | null)?.from ?? "/dashboard";
 
-  if (loading) return <Loading fullScreen />
-  if (user) return <Navigate to={from} replace />
+  if (loading) return <Loading fullScreen />;
+  if (user) return <Navigate to={from} replace />;
 
-  return <Outlet />
+  return <Outlet />;
 }
 
 export default function App() {
@@ -68,11 +71,11 @@ export default function App() {
           <Route path="/matching" element={<MatchingPage />} />
           <Route path="/requests" element={<RequestsPage />} />
           <Route path="/sessions" element={<SessionsPage />} />
-          <Route path="/notifications" element={<ComingSoon title="Notifications" />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
         </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
-  )
+  );
 }
