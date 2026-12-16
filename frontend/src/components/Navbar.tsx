@@ -1,16 +1,27 @@
-﻿import React from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import logo from '../assets/logo.svg';
 
 export interface NavbarProps {
   brandName?: string;
   userName?: string;
+  avatarUrl?: string | null;
   onToggleSidebar?: () => void;
+}
+
+function getInitials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   brandName = 'CareerLink',
   userName,
+  avatarUrl,
   onToggleSidebar,
 }) => {
   return (
@@ -70,18 +81,50 @@ export const Navbar: React.FC<NavbarProps> = ({
           Profile
         </Link>
         {userName && (
-          <span
+          <Link
+            to="/profile"
+            title="Go to your profile"
             style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
               backgroundColor: '#eff6ff',
               color: '#1d4ed8',
-              padding: '5px 10px',
+              padding: '4px 12px 4px 4px',
               borderRadius: '999px',
               fontSize: '0.85rem',
               fontWeight: 600,
+              textDecoration: 'none',
             }}
           >
-            {userName}
-          </span>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt=""
+                width={28}
+                height={28}
+                style={{ borderRadius: '50%', objectFit: 'cover' }}
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '50%',
+                  backgroundColor: '#2563eb',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.75rem',
+                }}
+              >
+                {getInitials(userName)}
+              </span>
+            )}
+            <span>{userName}</span>
+          </Link>
         )}
       </div>
     </header>

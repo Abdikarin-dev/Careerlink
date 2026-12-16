@@ -37,6 +37,7 @@ function ScheduleForm({ userId, onCreated, onCancel }: ScheduleFormProps) {
   const [peers, setPeers] = useState<Peer[]>([])
   const [skills, setSkills] = useState<SkillOption[]>([])
   const [partnerId, setPartnerId] = useState('')
+  const [search, setSearch] = useState('')
   const [myRole, setMyRole] = useState<SessionRole>('mentor')
   const [title, setTitle] = useState('')
   const [skillId, setSkillId] = useState('')
@@ -55,6 +56,26 @@ function ScheduleForm({ userId, onCreated, onCancel }: ScheduleFormProps) {
       })
       .catch((err) => setError(errorText(err)))
   }, [userId])
+
+  function matchesSearch(peer: Peer, text: string) {
+    const query = text.trim().toLowerCase()
+    if (!query) return true
+    return (
+      peer.full_name.toLowerCase().includes(query) ||
+      (peer.major ?? '').toLowerCase().includes(query)
+    )
+  }
+
+  // keep the selected peer in the list even if it no longer matches the search
+  const filteredPeers = peers.filter((peer) => matchesSearch(peer, search) || peer.id === partnerId)
+
+  function handleSearchChange(value: string) {
+    setSearch(value)
+    const matches = peers.filter((peer) => matchesSearch(peer, value))
+    if (value.trim() && matches.length === 1) {
+      setPartnerId(matches[0].id)
+    }
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -96,11 +117,25 @@ function ScheduleForm({ userId, onCreated, onCancel }: ScheduleFormProps) {
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="form-grid">
+        <label className="full">
+          Find a peer
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Search by name or major"
+          />
+        </label>
+
         <label>
           Peer
           <select value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
-            <option value="">Choose a student</option>
-            {peers.map((peer) => (
+            <option value="">
+              {search.trim()
+                ? `${filteredPeers.length} student${filteredPeers.length === 1 ? '' : 's'} found`
+                : 'Choose a student'}
+            </option>
+            {filteredPeers.map((peer) => (
               <option key={peer.id} value={peer.id}>
                 {peer.full_name}
                 {peer.major ? ` (${peer.major})` : ''}
