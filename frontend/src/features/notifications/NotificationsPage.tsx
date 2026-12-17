@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
-import { Loading } from '../../components/Loading';
+import { PageSkeleton } from '../../components/Loading';
+import { Icon, type IconName } from '../../components/Icon';
+import { EmptyState } from '../../components/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
 import {
   getNotifications,
@@ -18,52 +20,52 @@ interface NotificationMeta {
   label: string;
   targetPath: string;
   targetLabel: string;
-  badgeBg: string;
-  badgeColor: string;
+  icon: IconName;
+  tone: 'indigo' | 'green' | 'sky' | 'rose' | 'amber' | 'violet';
 }
 
 const NOTIFICATION_META: Record<NotificationType, NotificationMeta> = {
   request_received: {
-    label: 'New Request',
+    label: 'New request',
     targetPath: '/requests',
     targetLabel: 'View requests',
-    badgeBg: '#dbeafe',
-    badgeColor: '#1d4ed8',
+    icon: 'inbox',
+    tone: 'indigo',
   },
   request_accepted: {
-    label: 'Request Accepted',
+    label: 'Request accepted',
     targetPath: '/requests',
     targetLabel: 'View requests',
-    badgeBg: '#dcfce7',
-    badgeColor: '#15803d',
+    icon: 'check',
+    tone: 'green',
   },
   session_scheduled: {
-    label: 'Session Scheduled',
+    label: 'Session scheduled',
     targetPath: '/sessions',
     targetLabel: 'View sessions',
-    badgeBg: '#e0e7ff',
-    badgeColor: '#4338ca',
+    icon: 'calendar',
+    tone: 'sky',
   },
   session_cancelled: {
-    label: 'Session Cancelled',
+    label: 'Session cancelled',
     targetPath: '/sessions',
     targetLabel: 'View sessions',
-    badgeBg: '#fee2e2',
-    badgeColor: '#b91c1c',
+    icon: 'x',
+    tone: 'rose',
   },
   review_received: {
-    label: 'New Review',
+    label: 'New review',
     targetPath: '/sessions',
     targetLabel: 'View sessions',
-    badgeBg: '#fef3c7',
-    badgeColor: '#b45309',
+    icon: 'star',
+    tone: 'amber',
   },
   message: {
     label: 'Message',
     targetPath: '/requests',
     targetLabel: 'Open messages',
-    badgeBg: '#f3e8ff',
-    badgeColor: '#7e22ce',
+    icon: 'message',
+    tone: 'violet',
   },
 };
 
@@ -195,47 +197,34 @@ export function NotificationsPage() {
   };
 
   if (loading) {
-    return <Loading label="Loading notifications..." />;
+    return (
+      <PageSkeleton
+        title="Notifications"
+        subtitle="Updates on skill exchange requests, scheduled sessions, and feedback."
+        count={4}
+        label="Loading notifications..."
+        narrow
+      />
+    );
   }
 
   return (
-    <section style={{ maxWidth: '760px', margin: '0 auto', padding: '24px' }}>
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          marginBottom: '20px',
-        }}
-      >
+    <section className="page page-narrow">
+      <div className="page-header">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <h1 style={{ fontSize: '1.6rem', margin: 0, color: '#0f172a' }}>
-              Notifications
-            </h1>
+          <h1 className="title-with-badge">
+            Notifications
             {unreadCount > 0 && (
-              <span
-                style={{
-                  backgroundColor: '#2563eb',
-                  color: '#ffffff',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  padding: '3px 10px',
-                  borderRadius: '999px',
-                }}
-              >
-                {unreadCount} unread
+              <span className="badge badge-primary" aria-label={`${unreadCount} unread`}>
+                <span aria-hidden="true">{unreadCount}</span>
+                <span aria-hidden="true">unread</span>
               </span>
             )}
-          </div>
-          <p style={{ color: '#64748b', margin: '6px 0 0' }}>
-            Updates on skill exchange requests, scheduled sessions, and feedback.
-          </p>
+          </h1>
+          <p>Updates on skill exchange requests, scheduled sessions, and feedback.</p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="page-actions">
           <Button
             variant="secondary"
             size="sm"
@@ -247,6 +236,7 @@ export function NotificationsPage() {
           <Button
             variant="outline"
             size="sm"
+            icon="check"
             onClick={() => void handleMarkAllAsRead()}
             disabled={unreadCount === 0}
             isLoading={markingAll}
@@ -256,37 +246,22 @@ export function NotificationsPage() {
         </div>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Filter notifications"
-        style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}
-      >
+      <div role="tablist" aria-label="Filter notifications" className="tabs">
         {(['all', 'unread'] as const).map((tab) => {
           const active = filter === tab;
-          const label =
-            tab === 'all'
-              ? `All (${notifications.length})`
-              : `Unread (${unreadCount})`;
-
           return (
             <button
               key={tab}
               type="button"
               role="tab"
               aria-selected={active}
+              className={active ? 'tab active' : 'tab'}
               onClick={() => setFilter(tab)}
-              style={{
-                padding: '7px 14px',
-                borderRadius: '8px',
-                border: active ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                backgroundColor: active ? '#eff6ff' : '#ffffff',
-                color: active ? '#1d4ed8' : '#334155',
-                fontWeight: 600,
-                fontSize: '0.88rem',
-                cursor: 'pointer',
-              }}
             >
-              {label}
+              {tab === 'all' ? 'All' : 'Unread'}
+              <span className="tab-count">
+                {tab === 'all' ? notifications.length : unreadCount}
+              </span>
             </button>
           );
         })}
@@ -299,161 +274,91 @@ export function NotificationsPage() {
       )}
 
       {visibleNotifications.length === 0 ? (
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #e2e8f0',
-            borderRadius: '12px',
-            padding: '36px 24px',
-            textAlign: 'center',
-            color: '#64748b',
-          }}
-        >
-          <p style={{ margin: 0, fontWeight: 600, color: '#0f172a' }}>
-            {filter === 'unread' ? 'You are all caught up!' : 'No notifications yet'}
-          </p>
-          <p style={{ margin: '6px 0 0', fontSize: '0.92rem' }}>
-            {filter === 'unread'
-              ? 'All of your notifications have been marked as read.'
-              : 'When peers send exchange requests, schedule sessions, or leave reviews, they will appear here.'}
-          </p>
-        </div>
+        filter === 'unread' ? (
+          <EmptyState
+            icon="check"
+            title="You are all caught up!"
+            action={
+              notifications.length > 0 && (
+                <Button variant="secondary" onClick={() => setFilter('all')}>
+                  Show all notifications
+                </Button>
+              )
+            }
+          >
+            All of your notifications have been marked as read.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon="bell"
+            title="No notifications yet"
+            action={
+              <Link to="/matching" className="btn btn-primary">
+                <Icon name="users" size={17} />
+                Find a match
+              </Link>
+            }
+          >
+            When peers send exchange requests, schedule sessions, or leave reviews, they will appear
+            here.
+          </EmptyState>
+        )
       ) : (
-        <ul
-          style={{
-            listStyle: 'none',
-            padding: 0,
-            margin: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-          }}
-        >
+        <ul className="card card-flush notification-list">
           {visibleNotifications.map((item) => {
             const meta = NOTIFICATION_META[item.type];
             const isUnread = !item.is_read;
 
             return (
-              <li
-                key={item.id}
-                style={{
-                  backgroundColor: isUnread ? '#eff6ff' : '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderLeft: isUnread
-                    ? '4px solid #2563eb'
-                    : '1px solid #e2e8f0',
-                  borderRadius: '12px',
-                  padding: '16px 18px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {isUnread && (
-                      <span
-                        aria-label="Unread"
-                        style={{
-                          width: '8px',
-                          height: '8px',
-                          borderRadius: '50%',
-                          backgroundColor: '#2563eb',
-                          display: 'inline-block',
-                        }}
-                      />
-                    )}
-                    <span
-                      style={{
-                        backgroundColor: meta.badgeBg,
-                        color: meta.badgeColor,
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        padding: '2px 8px',
-                        borderRadius: '999px',
-                      }}
+              <li key={item.id} className={isUnread ? 'notification is-unread' : 'notification'}>
+                <span className={`icon-circle tone-${meta.tone}`}>
+                  <Icon name={meta.icon} size={18} />
+                </span>
+
+                <div className="notification-body">
+                  <div className="notification-top">
+                    <span className="notification-label">{meta.label}</span>
+                    <time
+                      dateTime={item.created_at}
+                      title={new Date(item.created_at).toLocaleString()}
+                      className="notification-time"
                     >
-                      {meta.label}
-                    </span>
+                      {formatTimeAgo(item.created_at)}
+                    </time>
                   </div>
+                  <h2 className="notification-title">{item.title}</h2>
+                  {item.body && <p className="notification-text">{item.body}</p>}
 
-                  <time
-                    dateTime={item.created_at}
-                    title={new Date(item.created_at).toLocaleString()}
-                    style={{ fontSize: '0.82rem', color: '#64748b' }}
-                  >
-                    {formatTimeAgo(item.created_at)}
-                  </time>
-                </div>
-
-                <div>
-                  <h2
-                    style={{
-                      fontSize: '1rem',
-                      margin: '0 0 4px',
-                      color: '#0f172a',
-                      fontWeight: isUnread ? 700 : 600,
-                    }}
-                  >
-                    {item.title}
-                  </h2>
-                  {item.body && (
-                    <p
-                      style={{
-                        margin: 0,
-                        color: '#475569',
-                        fontSize: '0.93rem',
+                  <div className="notification-actions">
+                    <Link
+                      to={meta.targetPath}
+                      onClick={() => {
+                        if (isUnread) {
+                          void handleMarkAsRead(item.id);
+                        }
                       }}
+                      className="card-header-link"
                     >
-                      {item.body}
-                    </p>
-                  )}
+                      {meta.targetLabel} <Icon name="arrow-right" size={14} />
+                    </Link>
+
+                    {isUnread ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon="check"
+                        onClick={() => void handleMarkAsRead(item.id)}
+                        isLoading={markingId === item.id}
+                      >
+                        Mark as read
+                      </Button>
+                    ) : (
+                      <span className="notification-read">Read</span>
+                    )}
+                  </div>
                 </div>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    marginTop: '4px',
-                  }}
-                >
-                  <Link
-                    to={meta.targetPath}
-                    onClick={() => {
-                      if (isUnread) {
-                        void handleMarkAsRead(item.id);
-                      }
-                    }}
-                    style={{ fontSize: '0.88rem', fontWeight: 600 }}
-                  >
-                    {meta.targetLabel} →
-                  </Link>
-
-                  {isUnread ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void handleMarkAsRead(item.id)}
-                      isLoading={markingId === item.id}
-                    >
-                      Mark as read
-                    </Button>
-                  ) : (
-                    <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                      Read
-                    </span>
-                  )}
-                </div>
+                {isUnread && <span className="unread-dot" aria-label="Unread" />}
               </li>
             );
           })}

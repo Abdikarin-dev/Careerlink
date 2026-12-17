@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { requestPasswordReset } from '../lib/supabase'
 import { getAuthErrorMessage } from '../features/auth/authService'
+import { AuthLayout } from '../components/AuthLayout'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -33,11 +34,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <Link to="/" className="brand">
-          CareerLink
-        </Link>
+    <AuthLayout>
         <h2>Forgot your password?</h2>
         <p className="auth-subtitle">
           Enter your email and we'll send you a link to reset it.
@@ -71,7 +68,6 @@ export default function ForgotPasswordPage() {
         <p className="auth-switch">
           Remembered it? <Link to="/login">Back to log in</Link>
         </p>
-      </div>
-    </div>
+    </AuthLayout>
   )
 }

@@ -5,6 +5,7 @@ import { updateUserPassword } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { getAuthErrorMessage } from '../features/auth/authService'
 import { Loading } from '../components/Loading'
+import { AuthLayout } from '../components/AuthLayout'
 
 // The reset email link opens this page. Supabase reads the token from the URL
 // and signs the user in, so we only need to ask for the new password.
@@ -44,11 +45,7 @@ export default function ResetPasswordPage() {
   if (loading) return <Loading fullScreen />
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <Link to="/" className="brand">
-          CareerLink
-        </Link>
+    <AuthLayout>
 
         {!user ? (
           <>
@@ -94,7 +91,6 @@ export default function ResetPasswordPage() {
             </form>
           </>
         )}
-      </div>
-    </div>
+    </AuthLayout>
   )
 }

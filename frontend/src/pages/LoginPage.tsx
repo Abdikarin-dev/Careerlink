@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getAuthErrorMessage } from '../features/auth/authService'
+import { AuthLayout } from '../components/AuthLayout'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -36,11 +37,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <Link to="/" className="brand">
-          CareerLink
-        </Link>
+    <AuthLayout>
         <h2>Welcome back</h2>
         <p className="auth-subtitle">Log in to continue to your account</p>
 
@@ -79,7 +76,6 @@ export default function LoginPage() {
         <p className="auth-switch">
           Don't have an account? <Link to="/register">Sign up</Link>
         </p>
-      </div>
-    </div>
+    </AuthLayout>
   )
 }
