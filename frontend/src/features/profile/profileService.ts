@@ -1,108 +1,113 @@
-﻿import { createClient } from '@supabase/supabase-js';
+﻿import { supabase } from '../../lib/supabase';
 
-export interface UserProfile {
+export interface StudentProfile {
   id: string;
+  email: string;
   full_name: string;
-  major: string;
-  bio: string;
-  avatar_url?: string;
+  username: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  major: string | null;
+  year_of_study: string | null;
+  availability: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+export type UserProfile = StudentProfile;
 
-const supabaseClient =
-  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+interface ProfileQueryResult {
+  data: unknown;
+  error: { message: string } | null;
+}
 
-const LOCAL_PROFILE_KEY = 'careerlink_demo_profile_v1';
+interface ProfilesQueryBuilder {
+  select: (columns: string) => ProfilesQueryBuilder;
+  eq: (column: string, value: string) => ProfilesQueryBuilder;
+  limit: (count: number) => ProfilesQueryBuilder;
+  upsert: (values: Record<string, unknown>, options?: { onConflict?: string }) => ProfilesQueryBuilder;
+  maybeSingle: () => Promise<ProfileQueryResult>;
+}
 
-const DEFAULT_PROFILE: UserProfile = {
-  id: 'current-user',
-  full_name: 'Student Member',
-  major: 'Software Engineering',
-  bio: 'Passionate about peer-to-peer skill exchange and collaborative learning.',
+interface SupabaseProfileClientLike {
+  from: (table: string) => ProfilesQueryBuilder;
+  auth: {
+    getUser: () => Promise<{ data?: { user?: { id?: string; email?: string } | null } }>;
+  };
+}
+
+const client = supabase as unknown as SupabaseProfileClientLike;
+const profilesTable = () => client.from('profiles');
+
+const normalizeProfile = (
+  row: Record<string, unknown> | null | undefined,
+  fallbackId = 'current-user',
+  fallbackEmail = '',
+): StudentProfile => {
+  const now = new Date().toISOString();
+  return {
+    id: typeof row?.id === 'string' && row.id.length > 0 ? row.id : fallbackId,
+    email: typeof row?.email === 'string' ? row.email : fallbackEmail,
+    full_name: typeof row?.full_name === 'string' ? row.full_name : '',
+    username: typeof row?.username === 'string' ? row.username : null,
+    avatar_url: typeof row?.avatar_url === 'string' ? row.avatar_url : null,
+    bio: typeof row?.bio === 'string' ? row.bio : null,
+    major:
+      typeof row?.major === 'string'
+        ? row.major
+        : typeof row?.department === 'string'
+          ? row.department
+          : null,
+    year_of_study: typeof row?.year_of_study === 'string' ? row.year_of_study : null,
+    availability: typeof row?.availability === 'string' ? row.availability : null,
+    created_at: typeof row?.created_at === 'string' ? row.created_at : now,
+    updated_at: typeof row?.updated_at === 'string' ? row.updated_at : now,
+  };
 };
 
-function readLocalProfile(): UserProfile {
-  try {
-    const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
-    if (!raw) return DEFAULT_PROFILE;
-    return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
-  } catch {
-    return DEFAULT_PROFILE;
+export async function getProfile(userIdParam?: string): Promise<StudentProfile> {
+  const { data: authData } = await client.auth.getUser();
+  const userId = userIdParam ?? authData?.user?.id;
+  const userEmail = authData?.user?.email ?? '';
+
+  let query = profilesTable().select('*');
+  if (userId) {
+    query = query.eq('id', userId);
   }
+
+  const { data, error } = await query.limit(1).maybeSingle();
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return normalizeProfile(data as Record<string, unknown> | null, userId ?? 'current-user', userEmail);
 }
 
-function writeLocalProfile(profile: UserProfile): void {
-  try {
-    localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
-  } catch {
-    // Ignore storage errors in restricted environments
-  }
-}
+export async function updateProfile(
+  userIdOrUpdates: string | Partial<StudentProfile>,
+  maybeUpdates?: Partial<StudentProfile>,
+): Promise<StudentProfile> {
+  const { data: authData } = await client.auth.getUser();
+  const isStringId = typeof userIdOrUpdates === 'string';
+  const updates: Partial<StudentProfile> = isStringId ? (maybeUpdates ?? {}) : userIdOrUpdates;
+  const userId = (isStringId ? userIdOrUpdates : updates.id) ?? authData?.user?.id ?? 'current-user';
+  const userEmail = updates.email ?? authData?.user?.email ?? '';
 
-export async function getProfile(userId?: string): Promise<UserProfile> {
-  if (!supabaseClient) {
-    return readLocalProfile();
-  }
-
-  try {
-    let query = supabaseClient.from('profiles').select('*');
-    if (userId) {
-      query = query.eq('id', userId);
-    }
-    const { data, error } = await query.maybeSingle();
-    if (error || !data) {
-      return readLocalProfile();
-    }
-    const normalized: UserProfile = {
-      id: String(data.id ?? 'current-user'),
-      full_name: String(data.full_name ?? data.name ?? DEFAULT_PROFILE.full_name),
-      major: String(data.major ?? data.department ?? DEFAULT_PROFILE.major),
-      bio: String(data.bio ?? DEFAULT_PROFILE.bio),
-      avatar_url: data.avatar_url ? String(data.avatar_url) : undefined,
-    };
-    writeLocalProfile(normalized);
-    return normalized;
-  } catch {
-    return readLocalProfile();
-  }
-}
-
-export async function updateProfile(updates: Partial<UserProfile>): Promise<UserProfile> {
-  const current = readLocalProfile();
-  const merged: UserProfile = {
-    ...current,
+  const payload: Record<string, unknown> = {
     ...updates,
-    id: current.id || updates.id || 'current-user',
+    id: userId,
+    email: userEmail,
+    updated_at: new Date().toISOString(),
   };
-  writeLocalProfile(merged);
 
-  if (!supabaseClient) {
-    return merged;
+  const { data, error } = await profilesTable()
+    .upsert(payload, { onConflict: 'id' })
+    .select('*')
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
   }
 
-  try {
-    const { data, error } = await supabaseClient
-      .from('profiles')
-      .upsert(merged, { onConflict: 'id' })
-      .select()
-      .maybeSingle();
-
-    if (!error && data) {
-      const saved: UserProfile = {
-        id: String(data.id ?? merged.id),
-        full_name: String(data.full_name ?? merged.full_name),
-        major: String(data.major ?? merged.major),
-        bio: String(data.bio ?? merged.bio),
-        avatar_url: data.avatar_url ? String(data.avatar_url) : merged.avatar_url,
-      };
-      writeLocalProfile(saved);
-      return saved;
-    }
-  } catch {
-    // Fallback to local state when backend table is not yet provisioned
-  }
-
-  return merged;
+  return normalizeProfile(data as Record<string, unknown> | null, userId, userEmail);
 }
