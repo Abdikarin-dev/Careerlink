@@ -3,12 +3,17 @@ import { Button } from '../../components/Button';
 import { Loading } from '../../components/Loading';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
+import { useAuth } from '../../hooks/useAuth';
 import { getProfile, updateProfile, type UserProfile } from './profileService';
 
 export const ProfilePage: React.FC = () => {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const authEmail = user?.email ?? '';
+
   const [profile, setProfile] = useState<UserProfile>({
-    id: 'current-user',
-    email: '',
+    id: userId ?? 'current-user',
+    email: authEmail,
     username: null,
     avatar_url: null,
     year_of_study: null,
@@ -26,7 +31,7 @@ export const ProfilePage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    getProfile()
+    getProfile(userId, user?.email ?? undefined)
       .then((data) => {
         if (active) {
           setProfile(data);
@@ -41,14 +46,15 @@ export const ProfilePage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [userId, user?.email]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setStatusMessage(null);
     try {
-      const updated = await updateProfile({
+      const targetUserId = userId ?? profile.id;
+      const updated = await updateProfile(targetUserId, {
         full_name: profile.full_name.trim(),
         username: (profile.username ?? '').trim() || null,
         avatar_url: (profile.avatar_url ?? '').trim() || null,
@@ -57,7 +63,7 @@ export const ProfilePage: React.FC = () => {
         availability: (profile.availability ?? '').trim() || null,
         bio: (profile.bio ?? '').trim(),
       });
-      setProfile(updated);
+      setProfile({ ...updated, email: authEmail || updated.email });
       setAvatarError(false);
       setStatusMessage('Profile saved successfully.');
     } catch {
@@ -71,6 +77,7 @@ export const ProfilePage: React.FC = () => {
     return <Loading label="Loading profile..." />;
   }
 
+  const displayEmail = authEmail || profile.email;
   const saveFailed = statusMessage?.startsWith('Could not') ?? false;
   const memberSince = profile.created_at
     ? new Date(profile.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
@@ -99,7 +106,7 @@ export const ProfilePage: React.FC = () => {
             <p className="profile-hero-meta">
               {profile.major || 'Add your major'}
               {profile.username && <> · @{profile.username}</>}
-              {profile.email && <> · {profile.email}</>}
+              {displayEmail && <> · {displayEmail}</>}
               {memberSince && <> · Member since {memberSince}</>}
             </p>
             {profile.bio ? (
@@ -145,6 +152,18 @@ export const ProfilePage: React.FC = () => {
                   placeholder="https://example.com/photo.jpg"
                 />
               </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                value={displayEmail}
+                readOnly
+                disabled
+                aria-readonly="true"
+              />
             </div>
 
             <div className="field">

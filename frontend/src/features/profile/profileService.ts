@@ -65,10 +65,14 @@ const normalizeProfile = (
   };
 };
 
-export async function getProfile(userIdParam?: string): Promise<StudentProfile> {
-  const { data: authData } = await client.auth.getUser();
+export async function getProfile(
+  userIdParam?: string,
+  userEmailParam?: string,
+): Promise<StudentProfile> {
+  const needsAuthLookup = !userIdParam || userEmailParam === undefined;
+  const authData = needsAuthLookup ? (await client.auth.getUser()).data : undefined;
   const userId = userIdParam ?? authData?.user?.id;
-  const userEmail = authData?.user?.email ?? '';
+  const userEmail = userEmailParam ?? authData?.user?.email ?? '';
 
   let query = profilesTable().select('*');
   if (userId) {
@@ -87,16 +91,19 @@ export async function updateProfile(
   userIdOrUpdates: string | Partial<StudentProfile>,
   maybeUpdates?: Partial<StudentProfile>,
 ): Promise<StudentProfile> {
-  const { data: authData } = await client.auth.getUser();
   const isStringId = typeof userIdOrUpdates === 'string';
   const updates: Partial<StudentProfile> = isStringId ? (maybeUpdates ?? {}) : userIdOrUpdates;
+  const needsAuthLookup = (!isStringId && !updates.id) || updates.email === undefined;
+  const authData = needsAuthLookup ? (await client.auth.getUser()).data : undefined;
   const userId = (isStringId ? userIdOrUpdates : updates.id) ?? authData?.user?.id ?? 'current-user';
   const userEmail = updates.email ?? authData?.user?.email ?? '';
 
+  const { email: _ignoredEmail, ...dbUpdates } = updates;
+  void _ignoredEmail;
+
   const payload: Record<string, unknown> = {
-    ...updates,
+    ...dbUpdates,
     id: userId,
-    email: userEmail,
     updated_at: new Date().toISOString(),
   };
 
