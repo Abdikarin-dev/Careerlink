@@ -1,29 +1,9 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import { Loading } from '../../components/Loading';
+import { Avatar } from '../../components/Avatar';
+import { Icon } from '../../components/Icon';
 import { getProfile, updateProfile, type UserProfile } from './profileService';
-
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontWeight: 600,
-  marginBottom: '6px',
-};
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '10px 12px',
-  borderRadius: '8px',
-  border: '1px solid #cbd5e1',
-  boxSizing: 'border-box',
-};
-
-const avatarPreviewStyle: React.CSSProperties = {
-  width: '56px',
-  height: '56px',
-  borderRadius: '9999px',
-  border: '1px solid #cbd5e1',
-  flexShrink: 0,
-};
 
 export const ProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>({
@@ -91,171 +71,180 @@ export const ProfilePage: React.FC = () => {
     return <Loading label="Loading profile..." />;
   }
 
-  return (
-    <section style={{ maxWidth: '680px', margin: '0 auto', padding: '24px' }}>
-      <h1 style={{ fontSize: '1.6rem', marginBottom: '8px', color: '#0f172a' }}>My Profile</h1>
-      <p style={{ color: '#64748b', marginBottom: '20px' }}>
-        Manage your student details so peers can find you for skill exchange and mentorship.
-      </p>
+  const saveFailed = statusMessage?.startsWith('Could not') ?? false;
+  const memberSince = profile.created_at
+    ? new Date(profile.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    : null;
 
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          backgroundColor: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          padding: '20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-        }}
-      >
-        {/* Avatar URL + Live Preview */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          {profile.avatar_url && !avatarError ? (
-            <img
-              src={profile.avatar_url}
-              alt={profile.full_name || 'Profile avatar'}
-              style={{ ...avatarPreviewStyle, objectFit: 'cover' }}
-              onError={() => setAvatarError(true)}
-            />
-          ) : (
-            <div
-              style={{
-                ...avatarPreviewStyle,
-                backgroundColor: '#f1f5f9',
-                color: '#64748b',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '0.95rem',
-                fontWeight: 600,
-              }}
-            >
-              {(profile.full_name || 'U').charAt(0).toUpperCase()}
+  return (
+    <section className="page page-narrow">
+      <div className="page-header">
+        <div>
+          <h1>Profile</h1>
+          <p>Manage your student details so peers can find you for skill exchange and mentorship.</p>
+        </div>
+      </div>
+
+      <div className="profile-hero card card-flush">
+        <div className="profile-cover" aria-hidden="true" />
+        <div className="profile-hero-body">
+          <Avatar
+            name={profile.full_name}
+            src={avatarError ? null : profile.avatar_url}
+            size="xl"
+            className="profile-avatar"
+          />
+          <div className="profile-hero-text">
+            <h2>{profile.full_name || 'Your name'}</h2>
+            <p className="profile-hero-meta">
+              {profile.major || 'Add your major'}
+              {profile.username && <> · @{profile.username}</>}
+              {profile.email && <> · {profile.email}</>}
+              {memberSince && <> · Member since {memberSince}</>}
+            </p>
+            {profile.bio ? (
+              <p className="profile-bio">{profile.bio}</p>
+            ) : (
+              <p className="profile-bio profile-bio-empty">
+                Add a short bio so peers know what you are working on.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="card form-card">
+        <div className="form-section">
+          <div className="form-section-intro">
+            <h3>Basic information</h3>
+            <p>Shown on your match cards and requests.</p>
+          </div>
+          <div className="form-section-fields">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              {profile.avatar_url && !avatarError ? (
+                <span className="avatar avatar-lg" style={{ flexShrink: 0 }}>
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.full_name || 'Profile avatar'}
+                    onError={() => setAvatarError(true)}
+                  />
+                </span>
+              ) : (
+                <Avatar name={profile.full_name} size="lg" />
+              )}
+              <div className="field" style={{ flex: 1 }}>
+                <label htmlFor="avatar_url">Avatar URL</label>
+                <input
+                  id="avatar_url"
+                  type="url"
+                  value={profile.avatar_url ?? ''}
+                  onChange={(e) => {
+                    setAvatarError(false);
+                    setProfile({ ...profile, avatar_url: e.target.value });
+                  }}
+                  placeholder="https://example.com/photo.jpg"
+                />
+              </div>
             </div>
-          )}
-          <div style={{ flex: 1 }}>
-            <label htmlFor="avatar_url" style={labelStyle}>
-              Avatar URL
-            </label>
-            <input
-              id="avatar_url"
-              type="url"
-              value={profile.avatar_url ?? ''}
-              onChange={(e) => {
-                setAvatarError(false);
-                setProfile({ ...profile, avatar_url: e.target.value });
-              }}
-              placeholder="https://example.com/photo.jpg"
-              style={inputStyle}
-            />
+
+            <div className="field">
+              <label htmlFor="full_name">Full name</label>
+              <input
+                id="full_name"
+                type="text"
+                value={profile.full_name ?? ''}
+                onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="username">Username</label>
+              <input
+                id="username"
+                type="text"
+                value={profile.username ?? ''}
+                onChange={(e) => setProfile({ ...profile, username: e.target.value })}
+                placeholder="e.g. ali_dev"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="major">Major / field of study</label>
+              <input
+                id="major"
+                type="text"
+                value={profile.major ?? ''}
+                onChange={(e) => setProfile({ ...profile, major: e.target.value })}
+                placeholder="e.g. Software Engineering"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="year_of_study">Year of study</label>
+              <select
+                id="year_of_study"
+                value={profile.year_of_study ?? ''}
+                onChange={(e) =>
+                  setProfile({
+                    ...profile,
+                    year_of_study: e.target.value === '' ? null : e.target.value,
+                  })
+                }
+              >
+                <option value="">Select year</option>
+                <option value="1">1st Year</option>
+                <option value="2">2nd Year</option>
+                <option value="3">3rd Year</option>
+                <option value="4">4th Year</option>
+                <option value="5">Graduate / Other</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <div>
-          <label htmlFor="full_name" style={labelStyle}>
-            Full Name
-          </label>
-          <input
-            id="full_name"
-            type="text"
-            value={profile.full_name ?? ''}
-            onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
-            required
-            style={inputStyle}
-          />
+        <div className="form-section">
+          <div className="form-section-intro">
+            <h3>About you</h3>
+            <p>Your goals and what you would like to learn or teach.</p>
+          </div>
+          <div className="form-section-fields">
+            <div className="field">
+              <label htmlFor="availability">Availability</label>
+              <input
+                id="availability"
+                type="text"
+                value={profile.availability ?? ''}
+                onChange={(e) => setProfile({ ...profile, availability: e.target.value })}
+                placeholder="e.g. Weekdays 18:00–21:00"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="bio">Bio and mentorship goals</label>
+              <textarea
+                id="bio"
+                rows={5}
+                value={profile.bio ?? ''}
+                onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                placeholder="I'm a second-year student who can help with React and wants to get better at Python..."
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Username */}
-        <div>
-          <label htmlFor="username" style={labelStyle}>
-            Username
-          </label>
-          <input
-            id="username"
-            type="text"
-            value={profile.username ?? ''}
-            onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-            placeholder="e.g. ali_dev"
-            style={inputStyle}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="major" style={labelStyle}>
-            Major / Field of Study
-          </label>
-          <input
-            id="major"
-            type="text"
-            value={profile.major ?? ''}
-            onChange={(e) => setProfile({ ...profile, major: e.target.value })}
-            required
-            style={inputStyle}
-          />
-        </div>
-
-        {/* Year of Study */}
-        <div>
-          <label htmlFor="year_of_study" style={labelStyle}>
-            Year of Study
-          </label>
-          <select
-            id="year_of_study"
-            value={profile.year_of_study ?? ''}
-            onChange={(e) =>
-              setProfile({
-                ...profile,
-                year_of_study: e.target.value === '' ? null : e.target.value,
-              })
-            }
-            style={{ ...inputStyle, backgroundColor: '#ffffff' }}
-          >
-            <option value="">Select year</option>
-            <option value="1">1st Year</option>
-            <option value="2">2nd Year</option>
-            <option value="3">3rd Year</option>
-            <option value="4">4th Year</option>
-            <option value="5">Graduate / Other</option>
-          </select>
-        </div>
-
-        {/* Availability */}
-        <div>
-          <label htmlFor="availability" style={labelStyle}>
-            Availability
-          </label>
-          <input
-            id="availability"
-            type="text"
-            value={profile.availability ?? ''}
-            onChange={(e) => setProfile({ ...profile, availability: e.target.value })}
-            placeholder="e.g. Weekdays 18:00–21:00"
-            style={inputStyle}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="bio" style={labelStyle}>
-            Bio & Mentorship Goals
-          </label>
-          <textarea
-            id="bio"
-            rows={4}
-            value={profile.bio ?? ''}
-            onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-            style={{ ...inputStyle, resize: 'vertical' }}
-          />
-        </div>
-
-        {statusMessage && (
-          <p style={{ margin: 0, color: '#15803d', fontWeight: 500 }}>{statusMessage}</p>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
-          <Button type="submit" isLoading={saving}>
-            Save Profile
+        <div className="form-footer">
+          {statusMessage ? (
+            <p className={saveFailed ? 'form-status form-status-error' : 'form-status form-status-success'} role="status">
+              <Icon name={saveFailed ? 'x' : 'check'} size={16} />
+              {statusMessage}
+            </p>
+          ) : (
+            <span />
+          )}
+          <Button type="submit" isLoading={saving} icon="check">
+            Save profile
           </Button>
         </div>
       </form>

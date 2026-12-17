@@ -1,103 +1,147 @@
-﻿import { supabase } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase'
+import type { ProficiencyLevel } from '../../lib/supabase'
 
-export type SkillType = 'offered' | 'wanted';
-export type SkillLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
+export type SkillType = 'offered' | 'wanted'
+export type SkillLevel = 'Beginner' | 'Intermediate' | 'Advanced'
 
+// One of the current user's skills (a row of user_skills joined with the skills catalog)
 export interface Skill {
-  id: string;
-  user_id?: string;
-  name: string;
-  category: string;
-  level: SkillLevel;
-  type: SkillType;
-  created_at?: string;
+  id: string
+  skillId: string
+  name: string
+  category: string
+  level: SkillLevel
+  type: SkillType
+}
+
+export interface CatalogSkill {
+  id: string
+  name: string
+  category: string
 }
 
 export interface CreateSkillInput {
-  name: string;
-  category: string;
-  level: SkillLevel;
-  type: SkillType;
+  name: string
+  category: string
+  level: SkillLevel
+  type: SkillType
 }
 
-interface QueryResult {
-  data: unknown;
-  error: { message: string } | null;
+const LEVEL_TO_DB: Record<SkillLevel, ProficiencyLevel> = {
+  Beginner: 'beginner',
+  Intermediate: 'intermediate',
+  Advanced: 'advanced',
 }
 
-interface SkillsQueryBuilder {
-  select: (columns: string) => SkillsQueryBuilder;
-  order: (column: string, options: { ascending: boolean }) => SkillsQueryBuilder;
-  eq: (column: string, value: string) => SkillsQueryBuilder;
-  insert: (values: Record<string, unknown>) => SkillsQueryBuilder;
-  delete: () => SkillsQueryBuilder;
-  single: () => Promise<QueryResult>;
-  then: Promise<QueryResult>['then'];
+const LEVEL_FROM_DB: Record<ProficiencyLevel, SkillLevel> = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
 }
 
-interface SupabaseClientLike {
-  from: (table: string) => SkillsQueryBuilder;
-  auth: {
-    getUser: () => Promise<{ data?: { user?: { id?: string } | null } }>;
-  };
+async function getUserId(): Promise<string> {
+  const { data, error } = await supabase.auth.getUser()
+  if (error || !data.user) throw new Error('You need to be logged in.')
+  return data.user.id
 }
 
-const client = supabase as unknown as SupabaseClientLike;
-const skillsTable = () => client.from('skills');
-
-const normalizeSkillLevel = (level: unknown): SkillLevel => {
-  if (level === 'Beginner' || level === 'Intermediate' || level === 'Advanced' || level === 'Expert') {
-    return level;
-  }
-  return 'Intermediate';
-};
-
-const normalizeSkillType = (type: unknown): SkillType => (type === 'wanted' ? 'wanted' : 'offered');
-
-const normalizeSkill = (row: Record<string, unknown>): Skill => ({
-  id: String(row.id ?? ''),
-  user_id: typeof row.user_id === 'string' ? row.user_id : undefined,
-  name: String(row.name ?? row.title ?? ''),
-  category: String(row.category ?? 'General'),
-  level: normalizeSkillLevel(row.level),
-  type: normalizeSkillType(row.type),
-  created_at: typeof row.created_at === 'string' ? row.created_at : undefined,
-});
+export async function getCatalog(): Promise<CatalogSkill[]> {
+  const { data, error } = await supabase.from('skills').select('id, name, category').order('name')
+  if (error) throw new Error(error.message)
+  return data ?? []
+}
 
 export async function getSkills(type?: SkillType): Promise<Skill[]> {
-  let query = skillsTable().select('*').order('created_at', { ascending: false });
-  if (type) {
-    query = query.eq('type', type);
-  }
-  const { data, error } = await query;
-  if (error) {
-    throw new Error(error.message);
-  }
-  const rows = Array.isArray(data) ? data : [];
-  return rows.map((row) => normalizeSkill(row as Record<string, unknown>));
+  const userId = await getUserId()
+
+  let query = supabase
+    .from('user_skills')
+    .select('id, skill_id, skill_type, proficiency')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+  if (type) query = query.eq('skill_type', type)
+
+  const { data: rows, error } = await query
+  if (error) throw new Error(error.message)
+  if (!rows || rows.length === 0) return []
+
+  const { data: catalog, error: catalogError } = await supabase
+    .from('skills')
+    .select('id, name, category')
+    .in(
+      'id',
+      rows.map((row) => row.skill_id),
+    )
+  if (catalogError) throw new Error(catalogError.message)
+
+  return rows.map((row) => {
+    const skill = catalog?.find((c) => c.id === row.skill_id)
+    return {
+      id: row.id,
+      skillId: row.skill_id,
+      name: skill?.name ?? 'Unknown skill',
+      category: skill?.category ?? 'General',
+      level: LEVEL_FROM_DB[row.proficiency],
+      type: row.skill_type,
+    }
+  })
+}
+
+// Reuse the catalog skill if it already exists (case-insensitive), otherwise add it.
+// Sharing catalog rows is what lets the matching algorithm connect students.
+async function findOrCreateCatalogSkill(name: string, category: string): Promise<CatalogSkill> {
+  const { data: existing, error } = await supabase
+    .from('skills')
+    .select('id, name, category')
+    .ilike('name', name)
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  if (existing) return existing
+
+  const { data: created, error: insertError } = await supabase
+    .from('skills')
+    .insert({ name, category })
+    .select('id, name, category')
+    .single()
+  if (insertError) throw new Error(insertError.message)
+  return created
 }
 
 export async function createSkill(input: CreateSkillInput): Promise<Skill> {
-  const { data: authData } = await client.auth.getUser();
-  const payload: Record<string, unknown> = {
-    name: input.name.trim(),
-    category: input.category.trim(),
+  const userId = await getUserId()
+  const catalogSkill = await findOrCreateCatalogSkill(input.name.trim(), input.category.trim())
+
+  const { data, error } = await supabase
+    .from('user_skills')
+    .insert({
+      user_id: userId,
+      skill_id: catalogSkill.id,
+      skill_type: input.type,
+      proficiency: LEVEL_TO_DB[input.level],
+    })
+    .select('id')
+    .single()
+
+  if (error) {
+    // unique (user_id, skill_id, skill_type)
+    if (error.code === '23505') {
+      throw new Error(`You already have "${catalogSkill.name}" in your ${input.type} skills.`)
+    }
+    throw new Error(error.message)
+  }
+
+  return {
+    id: data.id,
+    skillId: catalogSkill.id,
+    name: catalogSkill.name,
+    category: catalogSkill.category,
     level: input.level,
     type: input.type,
-  };
-  if (authData?.user?.id) {
-    payload.user_id = authData.user.id;
   }
-  const { data, error } = await skillsTable().insert(payload).select('*').single();
-  if (error) {
-    throw new Error(error.message);
-  }
-  return normalizeSkill(data as Record<string, unknown>);
 }
 
 export async function deleteSkill(id: string): Promise<void> {
-  const { error } = await skillsTable().delete().eq('id', id);
-  if (error) {
-    throw new Error(error.message);
-  }
+  const { error } = await supabase.from('user_skills').delete().eq('id', id)
+  if (error) throw new Error(error.message)
 }

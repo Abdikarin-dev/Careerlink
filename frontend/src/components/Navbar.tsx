@@ -1,88 +1,66 @@
-﻿import React from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import logo from '../assets/logo.svg';
+import { Logo } from './Logo';
+import { Icon } from './Icon';
+import { Avatar } from './Avatar';
 
 export interface NavbarProps {
-  brandName?: string;
+  /** Title of the current page, shown on the left */
+  title?: string;
   userName?: string;
+  avatarUrl?: string | null;
+  /** Unread notifications, shown as a red count on the bell */
+  unreadCount?: number;
+  /** Opens the sidebar drawer on small screens */
   onToggleSidebar?: () => void;
+  sidebarOpen?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-  brandName = 'CareerLink',
+  title,
   userName,
+  avatarUrl,
+  unreadCount = 0,
   onToggleSidebar,
+  sidebarOpen = false,
 }) => {
   return (
-    <header
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 20px',
-        backgroundColor: '#ffffff',
-        borderBottom: '1px solid #e2e8f0',
-        position: 'sticky',
-        top: 0,
-        zIndex: 20,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+    <header className="topbar">
+      <div className="topbar-left">
         {onToggleSidebar && (
           <button
             type="button"
+            className="icon-btn topbar-menu"
             onClick={onToggleSidebar}
-            aria-label="Toggle navigation menu"
-            style={{
-              background: '#f1f5f9',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              padding: '6px 10px',
-              cursor: 'pointer',
-              fontSize: '1rem',
-            }}
+            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={sidebarOpen}
+            aria-controls="app-sidebar"
           >
-            ☰
+            <Icon name={sidebarOpen ? 'x' : 'menu'} size={20} />
           </button>
         )}
-        <Link
-          to="/"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            textDecoration: 'none',
-            color: '#0f172a',
-            fontWeight: 700,
-            fontSize: '1.15rem',
-          }}
-        >
-          <img src={logo} alt={brandName} width={28} height={28} />
-          <span>{brandName}</span>
-        </Link>
+        <Logo to="/dashboard" size={26} showWordmark={false} className="topbar-logo" />
+        {title && <span className="topbar-title">{title}</span>}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-        <Link to="/skills" style={{ textDecoration: 'none', color: '#334155', fontWeight: 500 }}>
-          Skills
+      <div className="topbar-right">
+        <Link
+          to="/notifications"
+          className="icon-btn topbar-bell"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          title={unreadCount > 0 ? `${unreadCount} unread notifications` : 'Notifications'}
+        >
+          <Icon name="bell" size={19} />
+          {unreadCount > 0 && (
+            <span className="bell-count" aria-hidden="true">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
         </Link>
-        <Link to="/profile" style={{ textDecoration: 'none', color: '#334155', fontWeight: 500 }}>
-          Profile
+        <span className="topbar-divider" aria-hidden="true" />
+        <Link to="/profile" className="topbar-avatar" title="Your profile">
+          <Avatar name={userName} src={avatarUrl} size="sm" />
         </Link>
-        {userName && (
-          <span
-            style={{
-              backgroundColor: '#eff6ff',
-              color: '#1d4ed8',
-              padding: '5px 10px',
-              borderRadius: '999px',
-              fontSize: '0.85rem',
-              fontWeight: 600,
-            }}
-          >
-            {userName}
-          </span>
-        )}
       </div>
     </header>
   );

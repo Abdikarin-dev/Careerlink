@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getAuthErrorMessage } from '../features/auth/authService'
+import { AuthLayout } from '../components/AuthLayout'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -62,11 +63,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <Link to="/" className="brand">
-          CareerLink
-        </Link>
+    <AuthLayout>
         <h2>Create your account</h2>
         <p className="auth-subtitle">Start exchanging skills with other students</p>
 
@@ -122,7 +119,6 @@ export default function RegisterPage() {
         <p className="auth-switch">
           Already have an account? <Link to="/login">Log in</Link>
         </p>
-      </div>
-    </div>
+    </AuthLayout>
   )
 }

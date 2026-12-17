@@ -1,188 +1,263 @@
-﻿import React, { useEffect, useState } from 'react';
-import {
-  createSkill,
-  deleteSkill,
-  getSkills,
-  type Skill,
-  type SkillLevel,
-  type SkillType,
-} from './skillsService';
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Button } from '../../components/Button'
+import { Loading } from '../../components/Loading'
+import { Icon } from '../../components/Icon'
+import type { IconName } from '../../components/Icon'
+import { createSkill, deleteSkill, getCatalog, getSkills } from './skillsService'
+import type { CatalogSkill, Skill, SkillLevel, SkillType } from './skillsService'
 
-export const SkillsPage: React.FC = () => {
-  const [skills, setSkills] = useState<Skill[]>([]);
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('Programming');
-  const [level, setLevel] = useState<SkillLevel>('Intermediate');
-  const [type, setType] = useState<SkillType>('offered');
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const LEVELS: SkillLevel[] = ['Beginner', 'Intermediate', 'Advanced']
 
-  const loadSkills = async () => {
+const LEVEL_BADGE: Record<SkillLevel, string> = {
+  Beginner: 'badge',
+  Intermediate: 'badge badge-info',
+  Advanced: 'badge badge-primary',
+}
+
+function errorText(err: unknown) {
+  return err instanceof Error ? err.message : 'Something went wrong, please try again.'
+}
+
+interface SkillListProps {
+  title: string
+  hint: string
+  icon: IconName
+  tone: 'indigo' | 'green'
+  skills: Skill[]
+  onRemove: (skill: Skill) => void
+}
+
+function SkillList({ title, hint, icon, tone, skills, onRemove }: SkillListProps) {
+  return (
+    <section className="card skill-column">
+      <div className="skill-column-header">
+        <span className={`icon-circle tone-${tone}`}>
+          <Icon name={icon} size={18} />
+        </span>
+        <div>
+          <h2>{title}</h2>
+          <p>{hint}</p>
+        </div>
+        <span className="count-pill">{skills.length}</span>
+      </div>
+
+      {skills.length === 0 ? (
+        <p className="skill-empty">Nothing here yet. Add one with the form above.</p>
+      ) : (
+        <ul className="skill-list">
+          {skills.map((skill) => (
+            <li key={skill.id} className={`skill-item skill-item-${tone}`}>
+              <div className="skill-item-text">
+                <p className="skill-name">{skill.name}</p>
+                <p className="skill-category">{skill.category}</p>
+              </div>
+              <span className={LEVEL_BADGE[skill.level] ?? 'badge'}>{skill.level}</span>
+              <button
+                type="button"
+                className="icon-btn icon-btn-danger"
+                onClick={() => onRemove(skill)}
+                aria-label={`Remove ${skill.name}`}
+                title={`Remove ${skill.name}`}
+              >
+                <Icon name="x" size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+export function SkillsPage() {
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [catalog, setCatalog] = useState<CatalogSkill[]>([])
+  const [name, setName] = useState('')
+  const [category, setCategory] = useState('')
+  const [level, setLevel] = useState<SkillLevel>('Intermediate')
+  const [type, setType] = useState<SkillType>('offered')
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  const loadData = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-      const data = await getSkills();
-      setSkills(data);
+      const [mySkills, catalogSkills] = await Promise.all([getSkills(), getCatalog()])
+      setSkills(mySkills)
+      setCatalog(catalogSkills)
+      setError('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load skills');
+      setError(errorText(err))
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }, [])
 
   useEffect(() => {
-    void loadSkills();
-  }, []);
+    loadData()
+  }, [loadData])
 
-  const handleAddSkill = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  const categories = useMemo(
+    () => [...new Set(catalog.map((skill) => skill.category))].sort(),
+    [catalog],
+  )
 
+  function handleNameChange(value: string) {
+    setName(value)
+    // picking a known skill fills in its category
+    const known = catalog.find((skill) => skill.name.toLowerCase() === value.trim().toLowerCase())
+    if (known) setCategory(known.category)
+  }
+
+  async function handleAdd(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError('')
+
+    if (!name.trim()) {
+      setError('Enter a skill name.')
+      return
+    }
+
+    setSubmitting(true)
     try {
-      setSubmitting(true);
-      setError(null);
       const created = await createSkill({
         name: name.trim(),
         category: category.trim() || 'General',
         level,
         type,
-      });
-      setSkills((prev) => [created, ...prev]);
-      setName('');
+      })
+      setSkills((prev) => [created, ...prev])
+      setName('')
+      setCategory('')
+      // a new skill may have been added to the catalog
+      setCatalog(await getCatalog())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create skill');
+      setError(errorText(err))
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
-  const handleDeleteSkill = async (id: string) => {
+  async function handleRemove(skill: Skill) {
+    setError('')
     try {
-      setError(null);
-      await deleteSkill(id);
-      setSkills((prev) => prev.filter((item) => item.id !== id));
+      await deleteSkill(skill.id)
+      setSkills((prev) => prev.filter((item) => item.id !== skill.id))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete skill');
+      setError(errorText(err))
     }
-  };
+  }
 
-  const offeredSkills = skills.filter((s) => s.type === 'offered');
-  const wantedSkills = skills.filter((s) => s.type === 'wanted');
+  if (loading) return <Loading label="Loading skills..." />
+
+  const offered = skills.filter((skill) => skill.type === 'offered')
+  const wanted = skills.filter((skill) => skill.type === 'wanted')
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Skills Management</h1>
-        <p className="text-sm text-slate-600">Manage the skills you offer and the skills you want to learn.</p>
+    <section className="page">
+      <div className="page-header">
+        <div>
+          <h1>Skills</h1>
+          <p>Add what you can teach and what you want to learn. We use them to find your matches.</p>
+        </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
-          {error}
+      <form className="card skill-form" onSubmit={handleAdd} noValidate>
+        <div className="skill-form-top">
+          <h2>Add a skill</h2>
+          <div className="tabs tabs-sm" role="group" aria-label="Skill type">
+            <button
+              type="button"
+              className={type === 'offered' ? 'tab active' : 'tab'}
+              aria-pressed={type === 'offered'}
+              onClick={() => setType('offered')}
+            >
+              <Icon name="sparkles" size={15} />I can teach it
+            </button>
+            <button
+              type="button"
+              className={type === 'wanted' ? 'tab active' : 'tab'}
+              aria-pressed={type === 'wanted'}
+              onClick={() => setType('wanted')}
+            >
+              <Icon name="search" size={15} />I want to learn it
+            </button>
+          </div>
         </div>
-      )}
 
-      <form onSubmit={handleAddSkill} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-5">
-        <input
-          type="text"
-          placeholder="Skill name (e.g. React)"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
-          required
-        />
-        <input
-          type="text"
-          placeholder="Category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        />
-        <select
-          value={level}
-          onChange={(e) => setLevel(e.target.value as SkillLevel)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-        >
-          <option value="Beginner">Beginner</option>
-          <option value="Intermediate">Intermediate</option>
-          <option value="Advanced">Advanced</option>
-          <option value="Expert">Expert</option>
-        </select>
-        <div className="flex gap-2">
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as SkillType)}
-            className="w-full rounded-lg border border-slate-300 px-2 py-2 text-sm"
-          >
-            <option value="offered">Offered</option>
-            <option value="wanted">Wanted</option>
-          </select>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {submitting ? '...' : 'Add'}
-          </button>
+        {error && <div className="alert alert-error">{error}</div>}
+
+        <div className="skill-form-fields">
+          <label className="field">
+            <span>Skill name</span>
+            <input
+              type="text"
+              list="skill-catalog"
+              value={name}
+              onChange={(e) => handleNameChange(e.target.value)}
+              placeholder="React, Python, Public speaking..."
+            />
+            <datalist id="skill-catalog">
+              {catalog.map((skill) => (
+                <option key={skill.id} value={skill.name} />
+              ))}
+            </datalist>
+          </label>
+
+          <label className="field">
+            <span>Category</span>
+            <input
+              type="text"
+              list="skill-categories"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              placeholder="Programming"
+            />
+            <datalist id="skill-categories">
+              {categories.map((item) => (
+                <option key={item} value={item} />
+              ))}
+            </datalist>
+          </label>
+
+          <label className="field">
+            <span>Level</span>
+            <select value={level} onChange={(e) => setLevel(e.target.value as SkillLevel)}>
+              {LEVELS.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <Button type="submit" isLoading={submitting} icon="plus" className="skill-form-submit">
+            Add skill
+          </Button>
         </div>
       </form>
 
-      {loading ? (
-        <p className="text-sm text-slate-500">Loading skills...</p>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-3 text-lg font-semibold text-slate-800">Offered Skills ({offeredSkills.length})</h2>
-            <ul className="space-y-2">
-              {offeredSkills.map((skill) => (
-                <li key={skill.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                  <div>
-                    <p className="font-medium text-slate-900">{skill.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {skill.category} · {skill.level}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteSkill(skill.id)}
-                    className="text-xs font-medium text-red-600 hover:text-red-800"
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-              {offeredSkills.length === 0 && <li className="text-sm text-slate-400">No offered skills yet.</li>}
-            </ul>
-          </section>
+      <div className="skills-grid">
+        <SkillList
+          title="Skills I offer"
+          hint="Things you can teach other students."
+          icon="sparkles"
+          tone="indigo"
+          skills={offered}
+          onRemove={handleRemove}
+        />
+        <SkillList
+          title="Skills I want"
+          hint="Things you'd like to learn from peers."
+          icon="search"
+          tone="green"
+          skills={wanted}
+          onRemove={handleRemove}
+        />
+      </div>
+    </section>
+  )
+}
 
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="mb-3 text-lg font-semibold text-slate-800">Wanted Skills ({wantedSkills.length})</h2>
-            <ul className="space-y-2">
-              {wantedSkills.map((skill) => (
-                <li key={skill.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                  <div>
-                    <p className="font-medium text-slate-900">{skill.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {skill.category} · {skill.level}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteSkill(skill.id)}
-                    className="text-xs font-medium text-red-600 hover:text-red-800"
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-              {wantedSkills.length === 0 && <li className="text-sm text-slate-400">No wanted skills yet.</li>}
-            </ul>
-          </section>
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default SkillsPage;
+export default SkillsPage
