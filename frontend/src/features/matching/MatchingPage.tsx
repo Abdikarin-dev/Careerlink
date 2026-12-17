@@ -3,19 +3,66 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../../components/Button'
-import { Loading } from '../../components/Loading'
+import { PageSkeleton } from '../../components/Loading'
+import { Avatar } from '../../components/Avatar'
+import { Icon } from '../../components/Icon'
+import { EmptyState } from '../../components/EmptyState'
 import { getMatchedPeers } from './matchingService'
 import type { MatchedPeer } from './matchingService'
 import { createExchangeRequest } from '../requests/requestsService'
+
+// Scores of this size or more fill the ring completely
+const SCORE_FOR_FULL_RING = 12
 
 function errorText(err: unknown) {
   return err instanceof Error ? err.message : 'Something went wrong, please try again.'
 }
 
-function formatRating(peer: MatchedPeer) {
-  if (!peer.rating || peer.rating.total_reviews === 0) return 'No ratings yet'
+function ScoreRing({ score }: { score: number }) {
+  const radius = 20
+  const circumference = 2 * Math.PI * radius
+  const filled = Math.min(score / SCORE_FOR_FULL_RING, 1) * circumference
+  return (
+    <div className="score-ring" title={`Match score ${score}`}>
+      <svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">
+        <circle className="score-ring-track" cx="24" cy="24" r={radius} />
+        <circle
+          className="score-ring-fill"
+          cx="24"
+          cy="24"
+          r={radius}
+          strokeDasharray={`${filled} ${circumference}`}
+        />
+      </svg>
+      <span className="score-ring-value">{score}</span>
+      <span className="sr-only">Match score {score}</span>
+    </div>
+  )
+}
+
+function Rating({ peer }: { peer: MatchedPeer }) {
+  if (!peer.rating || peer.rating.total_reviews === 0) {
+    return <span className="rating rating-empty">No ratings yet</span>
+  }
+  const average = peer.rating.average_rating
   const count = peer.rating.total_reviews
-  return `★ ${peer.rating.average_rating.toFixed(1)} (${count} review${count === 1 ? '' : 's'})`
+  return (
+    <span className="rating" aria-label={`Rated ${average.toFixed(1)} out of 5 from ${count} reviews`}>
+      <span className="rating-stars" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((value) => (
+          <Icon
+            key={value}
+            name="star"
+            size={14}
+            className={value <= Math.round(average) ? 'is-filled' : undefined}
+          />
+        ))}
+      </span>
+      <span aria-hidden="true">
+        {average.toFixed(1)} <span className="rating-count">({count})</span>
+      </span>
+    </span>
+  )
 }
 
 interface RequestFormProps {
@@ -57,8 +104,8 @@ function RequestForm({ peer, userId, onSent, onCancel }: RequestFormProps) {
   }
 
   return (
-    <form className="session-form" onSubmit={handleSubmit} noValidate>
-      <h3>Send a request to {peer.full_name}</h3>
+    <form className="inline-form" onSubmit={handleSubmit} noValidate>
+      <p className="inline-form-title">Send a request to {peer.full_name}</p>
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="form-grid">
@@ -102,7 +149,7 @@ function RequestForm({ peer, userId, onSent, onCancel }: RequestFormProps) {
         <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" isLoading={saving}>
+        <Button type="submit" isLoading={saving} icon="arrow-right">
           Send request
         </Button>
       </div>
@@ -118,13 +165,12 @@ interface SkillChipsProps {
 
 function SkillChips({ label, skills, tone }: SkillChipsProps) {
   if (skills.length === 0) return null
-  const colorClass = tone === 'learn' ? 'status-completed' : 'status-scheduled'
   return (
-    <div className="skill-chip-row">
-      <p className="session-meta">{label}</p>
-      <div className="skill-chips">
+    <div className="chip-group">
+      <span className="chip-group-label">{label}</span>
+      <div className="chip-list">
         {skills.map((name) => (
-          <span key={name} className={`status-badge ${colorClass} skill-chip`}>
+          <span key={name} className={`chip chip-${tone}`}>
             {name}
           </span>
         ))}
@@ -143,21 +189,32 @@ function MatchCard({ peer, userId, onSent }: MatchCardProps) {
   const [showForm, setShowForm] = useState(false)
 
   return (
-    <article className="session-card">
-      <div className="session-card-header">
-        <h3>{peer.full_name}</h3>
-        <span className="status-badge status-scheduled">Match score {peer.match_score}</span>
+    <article className="card match-card">
+      <div className="match-card-header">
+        <Avatar name={peer.full_name} src={peer.avatar_url} size="lg" />
+        <div className="match-card-identity">
+          <h3>{peer.full_name}</h3>
+          <p>{peer.major ?? 'Major not set'}</p>
+          <Rating peer={peer} />
+        </div>
+        <ScoreRing score={peer.match_score} />
       </div>
 
-      <p className="session-meta">
-        {peer.major ?? 'Major not set'} · {formatRating(peer)}
-      </p>
-
-      <SkillChips label="They offer, you want" skills={peer.they_offer_you_want} tone="learn" />
-      <SkillChips label="They want, you offer" skills={peer.they_want_you_offer} tone="teach" />
+      <div className="match-card-skills">
+        <SkillChips label="You learn" skills={peer.they_offer_you_want} tone="learn" />
+        <SkillChips label="You teach" skills={peer.they_want_you_offer} tone="teach" />
+      </div>
 
       {peer.hasPendingRequest ? (
-        <p className="session-rated">Request pending</p>
+        <div className="match-card-footer">
+          <span className="badge badge-warning">
+            <Icon name="check" size={13} strokeWidth={2.25} />
+            Request pending
+          </span>
+          <Link to="/requests" className="card-header-link">
+            View request <Icon name="arrow-right" size={14} />
+          </Link>
+        </div>
       ) : showForm ? (
         <RequestForm
           peer={peer}
@@ -169,8 +226,8 @@ function MatchCard({ peer, userId, onSent }: MatchCardProps) {
           }}
         />
       ) : (
-        <div className="session-actions">
-          <Button size="sm" onClick={() => setShowForm(true)}>
+        <div className="match-card-footer">
+          <Button icon="message" block onClick={() => setShowForm(true)}>
             Send request
           </Button>
         </div>
@@ -212,26 +269,57 @@ export default function MatchingPage() {
     setSuccess(`Request sent to ${peer?.full_name ?? 'your peer'}.`)
   }
 
-  if (loading) return <Loading label="Finding your matches..." />
+  if (loading) {
+    return (
+      <PageSkeleton
+        title="Matching"
+        subtitle="Students whose skills fit yours, best matches first."
+        layout="grid"
+        count={4}
+        label="Finding your matches..."
+      />
+    )
+  }
 
   return (
-    <section className="sessions-page">
+    <section className="page">
       <div className="page-header">
         <div>
           <h1>Matching</h1>
           <p>Students whose skills fit yours, best matches first.</p>
         </div>
+        {peers.length > 0 && (
+          <div className="legend" aria-label="Chip colours">
+            <span className="chip chip-learn">You learn</span>
+            <span className="chip chip-teach">You teach</span>
+          </div>
+        )}
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
-      {success && <div className="alert alert-success">{success}</div>}
+      {success && (
+        <div className="alert alert-success">
+          <Icon name="check" size={16} />
+          {success}
+        </div>
+      )}
 
       {!error && peers.length === 0 ? (
-        <p className="empty-state">
-          Add skills to your profile to find matches. <Link to="/skills">Go to Skills</Link>
-        </p>
+        <EmptyState
+          icon="users"
+          title="No matches yet"
+          action={
+            <Link to="/skills" className="btn btn-primary">
+              <Icon name="plus" size={17} />
+              Add skills
+            </Link>
+          }
+        >
+          Add skills to your profile to find matches. We pair you with students who want what you
+          offer and offer what you want.
+        </EmptyState>
       ) : (
-        <div className="session-list">
+        <div className="match-grid">
           {peers.map((peer) => (
             <MatchCard key={peer.peer_id} peer={peer} userId={userId} onSent={handleSent} />
           ))}

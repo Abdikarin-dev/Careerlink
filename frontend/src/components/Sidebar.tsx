@@ -1,62 +1,97 @@
 ﻿import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+import { Logo } from './Logo';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
+import { Avatar } from './Avatar';
+import { Button } from './Button';
 
 export interface SidebarItem {
   label: string;
   to: string;
+  icon: IconName;
 }
 
 export interface SidebarProps {
   items?: SidebarItem[];
+  /** Mobile only: whether the drawer is open. On desktop the sidebar is always visible. */
   isOpen?: boolean;
+  userName?: string;
+  userEmail?: string;
+  avatarUrl?: string | null;
+  onLogout?: () => void;
+  loggingOut?: boolean;
+  /** Called after a link is clicked, used to close the mobile drawer */
+  onNavigate?: () => void;
 }
 
 const DEFAULT_ITEMS: SidebarItem[] = [
-  { label: 'Dashboard', to: '/dashboard' },
-  { label: 'Profile', to: '/profile' },
-  { label: 'Skills', to: '/skills' },
-  { label: 'Matching', to: '/matching' },
-  { label: 'Requests', to: '/requests' },
-  { label: 'Sessions', to: '/sessions' },
-  { label: 'Notifications', to: '/notifications' },
+  { label: 'Dashboard', to: '/dashboard', icon: 'dashboard' },
+  { label: 'Profile', to: '/profile', icon: 'user' },
+  { label: 'Skills', to: '/skills', icon: 'sparkles' },
+  { label: 'Matching', to: '/matching', icon: 'users' },
+  { label: 'Requests', to: '/requests', icon: 'inbox' },
+  { label: 'Sessions', to: '/sessions', icon: 'calendar' },
+  { label: 'Notifications', to: '/notifications', icon: 'bell' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
   items = DEFAULT_ITEMS,
-  isOpen = true,
+  isOpen = false,
+  userName,
+  userEmail,
+  avatarUrl,
+  onLogout,
+  loggingOut = false,
+  onNavigate,
 }) => {
-  if (!isOpen) return null;
-
   return (
     <aside
+      id="app-sidebar"
+      className={isOpen ? 'sidebar is-open' : 'sidebar'}
       aria-label="Sidebar navigation"
-      style={{
-        width: '230px',
-        minHeight: 'calc(100vh - 58px)',
-        backgroundColor: '#f8fafc',
-        borderRight: '1px solid #e2e8f0',
-        padding: '16px 12px',
-      }}
     >
-      <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div className="sidebar-header">
+        <Logo to="/dashboard" />
+      </div>
+
+      <nav className="sidebar-nav">
+        <p className="sidebar-section-label">Workspace</p>
         {items.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
-            style={({ isActive }) => ({
-              display: 'block',
-              padding: '10px 14px',
-              borderRadius: '8px',
-              textDecoration: 'none',
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? '#2563eb' : '#334155',
-              backgroundColor: isActive ? '#eff6ff' : 'transparent',
-            })}
+            onClick={onNavigate}
+            className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}
           >
-            {item.label}
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
           </NavLink>
         ))}
       </nav>
+
+      <div className="sidebar-footer">
+        <Link to="/profile" className="sidebar-user" onClick={onNavigate}>
+          <Avatar name={userName} src={avatarUrl} size="md" />
+          <span className="sidebar-user-text">
+            <span className="sidebar-user-name">{userName ?? 'Your account'}</span>
+            {userEmail && <span className="sidebar-user-email">{userEmail}</span>}
+          </span>
+        </Link>
+        {onLogout && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="logout"
+            block
+            className="sidebar-logout"
+            onClick={onLogout}
+            isLoading={loggingOut}
+          >
+            Log out
+          </Button>
+        )}
+      </div>
     </aside>
   );
 };

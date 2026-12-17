@@ -2,10 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button } from '../../components/Button'
 import { Loading } from '../../components/Loading'
+import { Icon } from '../../components/Icon'
+import type { IconName } from '../../components/Icon'
 import { createSkill, deleteSkill, getCatalog, getSkills } from './skillsService'
 import type { CatalogSkill, Skill, SkillLevel, SkillType } from './skillsService'
 
 const LEVELS: SkillLevel[] = ['Beginner', 'Intermediate', 'Advanced']
+
+const LEVEL_BADGE: Record<SkillLevel, string> = {
+  Beginner: 'badge',
+  Intermediate: 'badge badge-info',
+  Advanced: 'badge badge-primary',
+}
 
 function errorText(err: unknown) {
   return err instanceof Error ? err.message : 'Something went wrong, please try again.'
@@ -14,38 +22,45 @@ function errorText(err: unknown) {
 interface SkillListProps {
   title: string
   hint: string
+  icon: IconName
+  tone: 'indigo' | 'green'
   skills: Skill[]
   onRemove: (skill: Skill) => void
 }
 
-function SkillList({ title, hint, skills, onRemove }: SkillListProps) {
+function SkillList({ title, hint, icon, tone, skills, onRemove }: SkillListProps) {
   return (
-    <section className="session-card">
-      <div className="session-card-header">
-        <h3>{title}</h3>
-        <span className="status-badge status-scheduled">{skills.length}</span>
+    <section className="card skill-column">
+      <div className="skill-column-header">
+        <span className={`icon-circle tone-${tone}`}>
+          <Icon name={icon} size={18} />
+        </span>
+        <div>
+          <h2>{title}</h2>
+          <p>{hint}</p>
+        </div>
+        <span className="count-pill">{skills.length}</span>
       </div>
-      <p className="session-meta">{hint}</p>
 
       {skills.length === 0 ? (
-        <p className="skill-empty">Nothing here yet. Add one above.</p>
+        <p className="skill-empty">Nothing here yet. Add one with the form above.</p>
       ) : (
         <ul className="skill-list">
           {skills.map((skill) => (
-            <li key={skill.id} className="skill-item">
-              <div>
+            <li key={skill.id} className={`skill-item skill-item-${tone}`}>
+              <div className="skill-item-text">
                 <p className="skill-name">{skill.name}</p>
-                <p className="session-meta">
-                  {skill.category} · {skill.level}
-                </p>
+                <p className="skill-category">{skill.category}</p>
               </div>
+              <span className={LEVEL_BADGE[skill.level] ?? 'badge'}>{skill.level}</span>
               <button
                 type="button"
-                className="skill-remove"
+                className="icon-btn icon-btn-danger"
                 onClick={() => onRemove(skill)}
                 aria-label={`Remove ${skill.name}`}
+                title={`Remove ${skill.name}`}
               >
-                Remove
+                <Icon name="x" size={16} />
               </button>
             </li>
           ))}
@@ -140,7 +155,7 @@ export function SkillsPage() {
   const wanted = skills.filter((skill) => skill.type === 'wanted')
 
   return (
-    <section className="sessions-page">
+    <section className="page">
       <div className="page-header">
         <div>
           <h1>Skills</h1>
@@ -148,13 +163,34 @@ export function SkillsPage() {
         </div>
       </div>
 
-      <form className="session-form" onSubmit={handleAdd} noValidate>
-        <h3>Add a skill</h3>
+      <form className="card skill-form" onSubmit={handleAdd} noValidate>
+        <div className="skill-form-top">
+          <h2>Add a skill</h2>
+          <div className="tabs tabs-sm" role="group" aria-label="Skill type">
+            <button
+              type="button"
+              className={type === 'offered' ? 'tab active' : 'tab'}
+              aria-pressed={type === 'offered'}
+              onClick={() => setType('offered')}
+            >
+              <Icon name="sparkles" size={15} />I can teach it
+            </button>
+            <button
+              type="button"
+              className={type === 'wanted' ? 'tab active' : 'tab'}
+              aria-pressed={type === 'wanted'}
+              onClick={() => setType('wanted')}
+            >
+              <Icon name="search" size={15} />I want to learn it
+            </button>
+          </div>
+        </div>
+
         {error && <div className="alert alert-error">{error}</div>}
 
-        <div className="form-grid">
-          <label>
-            Skill name
+        <div className="skill-form-fields">
+          <label className="field">
+            <span>Skill name</span>
             <input
               type="text"
               list="skill-catalog"
@@ -169,8 +205,8 @@ export function SkillsPage() {
             </datalist>
           </label>
 
-          <label>
-            Category
+          <label className="field">
+            <span>Category</span>
             <input
               type="text"
               list="skill-categories"
@@ -185,8 +221,8 @@ export function SkillsPage() {
             </datalist>
           </label>
 
-          <label>
-            Level
+          <label className="field">
+            <span>Level</span>
             <select value={level} onChange={(e) => setLevel(e.target.value as SkillLevel)}>
               {LEVELS.map((item) => (
                 <option key={item} value={item}>
@@ -196,17 +232,7 @@ export function SkillsPage() {
             </select>
           </label>
 
-          <label>
-            Type
-            <select value={type} onChange={(e) => setType(e.target.value as SkillType)}>
-              <option value="offered">I can teach it (offered)</option>
-              <option value="wanted">I want to learn it (wanted)</option>
-            </select>
-          </label>
-        </div>
-
-        <div className="form-actions">
-          <Button type="submit" isLoading={submitting}>
+          <Button type="submit" isLoading={submitting} icon="plus" className="skill-form-submit">
             Add skill
           </Button>
         </div>
@@ -216,12 +242,16 @@ export function SkillsPage() {
         <SkillList
           title="Skills I offer"
           hint="Things you can teach other students."
+          icon="sparkles"
+          tone="indigo"
           skills={offered}
           onRemove={handleRemove}
         />
         <SkillList
           title="Skills I want"
           hint="Things you'd like to learn from peers."
+          icon="search"
+          tone="green"
           skills={wanted}
           onRemove={handleRemove}
         />

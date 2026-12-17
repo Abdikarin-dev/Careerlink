@@ -2,22 +2,34 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Sidebar from '../components/Sidebar'
-import { Button } from '../components/Button'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
+import { getNotifications } from '../features/notifications/notificationsService'
 
 interface NavbarProfile {
   full_name: string
   avatar_url: string | null
 }
 
+const PAGE_TITLES: Record<string, string> = {
+  '/dashboard': 'Dashboard',
+  '/profile': 'Profile',
+  '/skills': 'Skills',
+  '/matching': 'Matching',
+  '/requests': 'Requests',
+  '/sessions': 'Sessions',
+  '/notifications': 'Notifications',
+}
+
 export default function DashboardLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  // mobile drawer only; the sidebar is always shown on wide screens
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [profile, setProfile] = useState<NavbarProfile | null>(null)
+  const [unreadCount, setUnreadCount] = useState(0)
 
   const userId = user?.id
 
@@ -40,6 +52,34 @@ export default function DashboardLayout() {
     }
   }, [userId, location.pathname])
 
+  // unread count for the bell, refreshed on page change like the profile above
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+
+    getNotifications(userId)
+      .then((items) => {
+        if (active) setUnreadCount(items.filter((item) => !item.is_read).length)
+      })
+      .catch(() => {
+        // the bell is optional; the notifications page shows real errors
+      })
+
+    return () => {
+      active = false
+    }
+  }, [userId, location.pathname])
+
+  // Escape closes the mobile drawer
+  useEffect(() => {
+    if (!sidebarOpen) return
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setSidebarOpen(false)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [sidebarOpen])
+
   const displayName =
     profile?.full_name ??
     (user?.user_metadata?.full_name as string | undefined) ??
@@ -58,19 +98,29 @@ export default function DashboardLayout() {
 
   return (
     <div className="app-shell">
-      <Navbar
+      <Sidebar
+        isOpen={sidebarOpen}
+        onNavigate={() => setSidebarOpen(false)}
         userName={displayName}
+        userEmail={user?.email}
         avatarUrl={profile?.avatar_url}
-        onToggleSidebar={() => setSidebarOpen((open) => !open)}
+        onLogout={handleLogout}
+        loggingOut={loggingOut}
       />
-      <div className="app-body">
-        <Sidebar isOpen={sidebarOpen} />
+      {sidebarOpen && (
+        <div className="sidebar-backdrop" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      <div className="app-main">
+        <Navbar
+          title={PAGE_TITLES[location.pathname]}
+          userName={displayName}
+          avatarUrl={profile?.avatar_url}
+          unreadCount={unreadCount}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((open) => !open)}
+        />
         <main className="app-content">
-          <div className="app-toolbar">
-            <Button variant="outline" size="sm" onClick={handleLogout} isLoading={loggingOut}>
-              Log out
-            </Button>
-          </div>
           <Outlet />
         </main>
       </div>

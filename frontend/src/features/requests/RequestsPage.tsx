@@ -3,12 +3,15 @@ import type { FormEvent, MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../../components/Button'
-import { Loading } from '../../components/Loading'
+import { Loading, PageSkeleton } from '../../components/Loading'
+import { Avatar } from '../../components/Avatar'
+import { Icon } from '../../components/Icon'
+import { EmptyState } from '../../components/EmptyState'
+import { shortName } from '../../utils/names'
 import {
   getIncoming,
   getMessages,
   getSent,
-  REQUEST_STATUS_CLASS,
   sendMessage,
   updateRequestStatus,
 } from './requestsService'
@@ -33,9 +36,10 @@ interface MessageThreadProps {
   request: ExchangeRequestWithDetails
   userId: string
   partnerName: string
+  partnerAvatar: string | null
 }
 
-function MessageThread({ request, userId, partnerName }: MessageThreadProps) {
+function MessageThread({ request, userId, partnerName, partnerAvatar }: MessageThreadProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(true)
   const [content, setContent] = useState('')
@@ -78,22 +82,34 @@ function MessageThread({ request, userId, partnerName }: MessageThreadProps) {
     }
   }
 
-  if (loading) return <Loading label="Loading messages..." />
+  if (loading) {
+    return (
+      <div className="message-thread">
+        <Loading label="Loading messages..." />
+      </div>
+    )
+  }
 
   return (
     <div className="message-thread">
       {messages.length === 0 ? (
-        <p className="session-meta">No messages yet.</p>
+        <p className="thread-empty">
+          <Icon name="message" size={16} />
+          No messages yet. Say hello to {partnerName}.
+        </p>
       ) : (
         <ul className="message-list">
           {messages.map((message) => {
             const mine = message.sender_id === userId
             return (
-              <li key={message.id} className={mine ? 'message mine' : 'message'}>
-                <p className="session-meta">
-                  <strong>{mine ? 'You' : partnerName}</strong> · {formatDate(message.created_at)}
-                </p>
-                <p className="session-notes">{message.content}</p>
+              <li key={message.id} className={mine ? 'message-row mine' : 'message-row'}>
+                {!mine && <Avatar name={partnerName} src={partnerAvatar} size="sm" />}
+                <div className="message">
+                  <p className="message-text">{message.content}</p>
+                  <p className="message-meta">
+                    {mine ? 'You' : partnerName} · {formatDate(message.created_at)}
+                  </p>
+                </div>
               </li>
             )
           })}
@@ -103,20 +119,21 @@ function MessageThread({ request, userId, partnerName }: MessageThreadProps) {
       {error && <div className="alert alert-error">{error}</div>}
 
       {canSend ? (
-        <form className="review-form" onSubmit={handleSubmit}>
+        <form className="composer" onSubmit={handleSubmit}>
           <textarea
-            rows={2}
+            rows={1}
             maxLength={1000}
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder={`Write to ${partnerName}...`}
+            aria-label={`Message to ${partnerName}`}
           />
-          <Button type="submit" size="sm" isLoading={sending} disabled={!content.trim()}>
+          <Button type="submit" isLoading={sending} disabled={!content.trim()} icon="arrow-right">
             Send
           </Button>
         </form>
       ) : (
-        <p className="session-meta">This request is {request.status}, so the thread is closed.</p>
+        <p className="thread-closed">This request is {request.status}, so the thread is closed.</p>
       )}
     </div>
   )
@@ -160,53 +177,80 @@ function RequestCard({ request, direction, userId, onChanged }: RequestCardProps
   }
 
   return (
-    <article className="session-card request-card" onClick={handleCardClick}>
-      <div className="session-card-header">
-        <h3>
-          {direction === 'incoming' ? 'From ' : 'To '}
-          {partnerName}
-        </h3>
-        <span className={`status-badge ${REQUEST_STATUS_CLASS[request.status]}`}>{request.status}</span>
+    <article
+      className={open ? 'card request-card is-open' : 'card request-card'}
+      onClick={handleCardClick}
+    >
+      <div className="request-card-header">
+        <Avatar name={partnerName} src={partner?.avatar_url} size="lg" />
+        <div className="request-card-identity">
+          <h3>
+            <span className="row-muted">{direction === 'incoming' ? 'From' : 'To'}</span> {partnerName}
+          </h3>
+          <p>
+            {formatDate(request.created_at)}
+            {partner?.major && <> · {partner.major}</>}
+          </p>
+        </div>
+        <span className={`status-badge status-${request.status}`}>{request.status}</span>
       </div>
 
-      <p className="session-meta">
-        {formatDate(request.created_at)}
-        {partner?.major && <> · {partner.major}</>}
-      </p>
-      <p className="session-meta">
-        You teach <strong>{youTeach ?? 'nothing specific'}</strong> · You learn{' '}
-        <strong>{youLearn ?? 'nothing specific'}</strong>
-      </p>
+      <div className="swap">
+        <span className="swap-side">
+          <span className="swap-label">You teach</span>
+          <span className="chip chip-teach">{youTeach ?? 'Nothing specific'}</span>
+        </span>
+        <span className="swap-arrow" aria-hidden="true">
+          ⇄
+        </span>
+        <span className="swap-side">
+          <span className="swap-label">You learn</span>
+          <span className="chip chip-learn">{youLearn ?? 'Nothing specific'}</span>
+        </span>
+      </div>
 
-      {request.message && <p className="session-notes">“{request.message}”</p>}
+      {request.message && <blockquote className="quote">{request.message}</blockquote>}
 
       {request.status === 'accepted' && (
-        <Link to="/sessions" className="session-link">
-          Accepted: schedule a session with {partnerName} →
-        </Link>
+        <div className="callout callout-success">
+          <Icon name="calendar" size={18} />
+          <span>Request accepted. Pick a time to learn together.</span>
+          <Link to="/sessions" className="btn btn-secondary btn-sm">
+            {`Schedule with ${shortName(partnerName, partnerName)}`}
+            <Icon name="arrow-right" size={14} />
+          </Link>
+        </div>
       )}
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <div className="session-actions">
+      <div className="request-card-actions">
         {request.status === 'pending' && direction === 'incoming' && (
           <>
-            <Button size="sm" disabled={busy} onClick={() => changeStatus('accepted')}>
+            <Button size="sm" icon="check" disabled={busy} onClick={() => changeStatus('accepted')}>
               Accept
             </Button>
-            <Button size="sm" variant="danger" disabled={busy} onClick={() => changeStatus('declined')}>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="x"
+              disabled={busy}
+              onClick={() => changeStatus('declined')}
+            >
               Decline
             </Button>
           </>
         )}
         {request.status === 'pending' && direction === 'sent' && (
-          <Button size="sm" variant="danger" disabled={busy} onClick={() => changeStatus('cancelled')}>
+          <Button size="sm" variant="secondary" icon="x" disabled={busy} onClick={() => changeStatus('cancelled')}>
             Cancel request
           </Button>
         )}
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
+          icon="message"
+          className="request-card-toggle"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
@@ -214,7 +258,14 @@ function RequestCard({ request, direction, userId, onChanged }: RequestCardProps
         </Button>
       </div>
 
-      {open && <MessageThread request={request} userId={userId} partnerName={partnerName} />}
+      {open && (
+        <MessageThread
+          request={request}
+          userId={userId}
+          partnerName={partnerName}
+          partnerAvatar={partner?.avatar_url ?? null}
+        />
+      )}
     </article>
   )
 }
@@ -248,11 +299,21 @@ export default function RequestsPage() {
   }, [loadRequests])
 
   const visible = tab === 'incoming' ? incoming : sent
+  const incomingPending = incoming.filter((r) => r.status === 'pending').length
 
-  if (loading) return <Loading label="Loading requests..." />
+  if (loading) {
+    return (
+      <PageSkeleton
+        title="Requests"
+        subtitle="Skill swap requests you have received and sent. Click a request to see its messages."
+        label="Loading requests..."
+        narrow
+      />
+    )
+  }
 
   return (
-    <section className="sessions-page">
+    <section className="page page-narrow">
       <div className="page-header">
         <div>
           <h1>Requests</h1>
@@ -268,30 +329,43 @@ export default function RequestsPage() {
           className={tab === 'incoming' ? 'tab active' : 'tab'}
           onClick={() => setTab('incoming')}
         >
-          Incoming ({incoming.length})
+          <Icon name="inbox" size={15} />
+          Incoming
+          <span className="tab-count">{incoming.length}</span>
+          {incomingPending > 0 && <span className="tab-dot" aria-label={`${incomingPending} pending`} />}
         </button>
         <button
           type="button"
           className={tab === 'sent' ? 'tab active' : 'tab'}
           onClick={() => setTab('sent')}
         >
-          Sent ({sent.length})
+          <Icon name="arrow-right" size={15} />
+          Sent
+          <span className="tab-count">{sent.length}</span>
         </button>
       </div>
 
       {visible.length === 0 ? (
-        <p className="empty-state">
-          {tab === 'incoming' ? (
-            'No requests yet. When someone wants to swap skills with you, it shows up here.'
-          ) : (
-            <>
-              You haven't sent any requests. <Link to="/matching">Find a match</Link> to get
-              started.
-            </>
-          )}
-        </p>
+        tab === 'incoming' ? (
+          <EmptyState icon="inbox" title="No requests yet">
+            When someone wants to swap skills with you, it shows up here.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon="arrow-right"
+            title="You haven't sent any requests"
+            action={
+              <Link to="/matching" className="btn btn-primary">
+                <Icon name="users" size={17} />
+                Find a match
+              </Link>
+            }
+          >
+            Find a student whose skills fit yours and send them a request.
+          </EmptyState>
+        )
       ) : (
-        <div className="session-list">
+        <div className="stack">
           {visible.map((request) => (
             <RequestCard
               key={request.id}

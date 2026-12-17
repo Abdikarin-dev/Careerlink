@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../../components/Button'
-import { Loading } from '../../components/Loading'
+import { PageSkeleton } from '../../components/Loading'
+import { Avatar } from '../../components/Avatar'
+import { Icon } from '../../components/Icon'
+import { EmptyState } from '../../components/EmptyState'
 import {
   createSession,
   getMySessions,
@@ -21,6 +24,10 @@ function formatDate(value: string) {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+function formatTime(value: string) {
+  return new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 }
 
 function errorText(err: unknown) {
@@ -114,6 +121,7 @@ function ScheduleForm({ userId, onCreated, onCancel }: ScheduleFormProps) {
   return (
     <form className="session-form" onSubmit={handleSubmit} noValidate>
       <h3>Schedule a session</h3>
+      <p className="form-subtitle">Pick a peer, a time and what you will cover.</p>
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="form-grid">
@@ -305,49 +313,83 @@ function SessionCard({ session, userId, onChanged }: SessionCardProps) {
     }
   }
 
+  const date = new Date(session.scheduled_at)
+
   return (
-    <article className="session-card">
-      <div className="session-card-header">
-        <h3>{session.title}</h3>
-        <span className={`status-badge status-${session.status}`}>{session.status}</span>
+    <article className={`card session-item session-item-${session.status}`}>
+      <div className="date-tile" title={formatDate(session.scheduled_at)}>
+        <span className="date-tile-month">
+          {date.toLocaleDateString(undefined, { month: 'short' })}
+        </span>
+        <span className="date-tile-day">{date.getDate()}</span>
       </div>
 
-      <p className="session-meta">
-        {formatDate(session.scheduled_at)} · {session.duration_minutes} min
-      </p>
-      <p className="session-meta">
-        {session.myRole === 'mentor' ? 'You teach ' : 'You learn from '}
-        <strong>{session.partner?.full_name ?? 'Unknown student'}</strong>
-        {session.skillName && <> · {session.skillName}</>}
-      </p>
-
-      {session.notes && <p className="session-notes">{session.notes}</p>}
-
-      {session.meeting_link && session.status === 'scheduled' && (
-        <a href={session.meeting_link} target="_blank" rel="noreferrer" className="session-link">
-          Join meeting
-        </a>
-      )}
-
-      {error && <div className="alert alert-error">{error}</div>}
-
-      {session.status === 'scheduled' && (
-        <div className="session-actions">
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => changeStatus('completed')}>
-            Mark as completed
-          </Button>
-          <Button size="sm" variant="danger" disabled={busy} onClick={() => changeStatus('cancelled')}>
-            Cancel session
-          </Button>
+      <div className="session-item-body">
+        <div className="session-item-header">
+          <div>
+            <h3>{session.title}</h3>
+            <p className="session-meta">
+              {date.toLocaleDateString(undefined, { weekday: 'long' })} · {formatTime(session.scheduled_at)} ·{' '}
+              {session.duration_minutes} min
+              {session.skillName && <> · {session.skillName}</>}
+            </p>
+          </div>
+          <span className={`status-badge status-${session.status}`}>{session.status}</span>
         </div>
-      )}
 
-      {session.status === 'completed' &&
-        (session.myRating ? (
-          <p className="session-rated">You rated this session {session.myRating}/5 ★</p>
-        ) : (
-          <ReviewForm session={session} userId={userId} onSaved={onChanged} />
-        ))}
+        <div className="session-partner">
+          <Avatar name={session.partner?.full_name} size="sm" />
+          <span>
+            {session.myRole === 'mentor' ? 'You teach ' : 'You learn from '}
+            <strong>{session.partner?.full_name ?? 'Unknown student'}</strong>
+          </span>
+          <span className={session.myRole === 'mentor' ? 'chip chip-teach' : 'chip chip-learn'}>
+            {session.myRole === 'mentor' ? 'Mentor' : 'Learner'}
+          </span>
+        </div>
+
+        {session.notes && <p className="session-notes">{session.notes}</p>}
+
+        {error && <div className="alert alert-error">{error}</div>}
+
+        {session.status === 'scheduled' && (
+          <div className="session-actions">
+            {session.meeting_link && (
+              <a
+                href={session.meeting_link}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-primary btn-sm"
+              >
+                Join meeting
+                <Icon name="arrow-right" size={14} />
+              </a>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="check"
+              disabled={busy}
+              onClick={() => changeStatus('completed')}
+            >
+              Mark as completed
+            </Button>
+            <Button size="sm" variant="ghost" icon="x" disabled={busy} onClick={() => changeStatus('cancelled')}>
+              Cancel session
+            </Button>
+          </div>
+        )}
+
+        {session.status === 'completed' &&
+          (session.myRating ? (
+            <p className="session-rated">
+              <Icon name="star" size={15} className="is-filled" />
+              You rated this session {session.myRating}/5
+            </p>
+          ) : (
+            <ReviewForm session={session} userId={userId} onSaved={onChanged} />
+          ))}
+      </div>
     </article>
   )
 }
@@ -384,16 +426,28 @@ export default function SessionsPage() {
     .sort((a, b) => b.scheduled_at.localeCompare(a.scheduled_at))
   const visible = tab === 'upcoming' ? upcoming : history
 
-  if (loading) return <Loading label="Loading sessions..." />
+  if (loading) {
+    return (
+      <PageSkeleton
+        title="Sessions"
+        subtitle="Plan learning sessions with your peers and rate them afterwards."
+        label="Loading sessions..."
+      />
+    )
+  }
 
   return (
-    <section className="sessions-page">
+    <section className="page">
       <div className="page-header">
         <div>
           <h1>Sessions</h1>
           <p>Plan learning sessions with your peers and rate them afterwards.</p>
         </div>
-        {!showForm && <Button onClick={() => setShowForm(true)}>+ Schedule session</Button>}
+        {!showForm && (
+          <Button icon="plus" onClick={() => setShowForm(true)}>
+            Schedule session
+          </Button>
+        )}
       </div>
 
       {showForm && (
@@ -416,25 +470,43 @@ export default function SessionsPage() {
           className={tab === 'upcoming' ? 'tab active' : 'tab'}
           onClick={() => setTab('upcoming')}
         >
-          Upcoming ({upcoming.length})
+          <Icon name="calendar" size={15} />
+          Upcoming
+          <span className="tab-count">{upcoming.length}</span>
         </button>
         <button
           type="button"
           className={tab === 'history' ? 'tab active' : 'tab'}
           onClick={() => setTab('history')}
         >
-          History ({history.length})
+          <Icon name="check" size={15} />
+          History
+          <span className="tab-count">{history.length}</span>
         </button>
       </div>
 
       {visible.length === 0 ? (
-        <p className="empty-state">
-          {tab === 'upcoming'
-            ? 'No upcoming sessions. Schedule one with a peer to get started.'
-            : 'No past sessions yet.'}
-        </p>
+        tab === 'upcoming' ? (
+          <EmptyState
+            icon="calendar"
+            title="No upcoming sessions"
+            action={
+              !showForm && (
+                <Button icon="plus" onClick={() => setShowForm(true)}>
+                  Schedule session
+                </Button>
+              )
+            }
+          >
+            Schedule one with a peer to get started. Accepted requests are a good place to begin.
+          </EmptyState>
+        ) : (
+          <EmptyState icon="check" title="No past sessions yet">
+            Completed and cancelled sessions show up here, so you can rate them.
+          </EmptyState>
+        )
       ) : (
-        <div className="session-list">
+        <div className="stack">
           {visible.map((session) => (
             <SessionCard
               key={session.id}
