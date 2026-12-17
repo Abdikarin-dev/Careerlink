@@ -21,6 +21,7 @@ export const ProfilePage: React.FC = () => {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export const ProfilePage: React.FC = () => {
       .then((data) => {
         if (active) {
           setProfile(data);
+          setAvatarError(false);
         }
       })
       .finally(() => {
@@ -48,10 +50,15 @@ export const ProfilePage: React.FC = () => {
     try {
       const updated = await updateProfile({
         full_name: profile.full_name.trim(),
+        username: (profile.username ?? '').trim() || null,
+        avatar_url: (profile.avatar_url ?? '').trim() || null,
         major: (profile.major ?? '').trim(),
+        year_of_study: profile.year_of_study,
+        availability: (profile.availability ?? '').trim() || null,
         bio: (profile.bio ?? '').trim(),
       });
       setProfile(updated);
+      setAvatarError(false);
       setStatusMessage('Profile saved successfully.');
     } catch {
       setStatusMessage('Could not save profile changes.');
@@ -81,11 +88,17 @@ export const ProfilePage: React.FC = () => {
       <div className="profile-hero card card-flush">
         <div className="profile-cover" aria-hidden="true" />
         <div className="profile-hero-body">
-          <Avatar name={profile.full_name} src={profile.avatar_url} size="xl" className="profile-avatar" />
+          <Avatar
+            name={profile.full_name}
+            src={avatarError ? null : profile.avatar_url}
+            size="xl"
+            className="profile-avatar"
+          />
           <div className="profile-hero-text">
             <h2>{profile.full_name || 'Your name'}</h2>
             <p className="profile-hero-meta">
               {profile.major || 'Add your major'}
+              {profile.username && <> · @{profile.username}</>}
               {profile.email && <> · {profile.email}</>}
               {memberSince && <> · Member since {memberSince}</>}
             </p>
@@ -107,6 +120,33 @@ export const ProfilePage: React.FC = () => {
             <p>Shown on your match cards and requests.</p>
           </div>
           <div className="form-section-fields">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              {profile.avatar_url && !avatarError ? (
+                <span className="avatar avatar-lg" style={{ flexShrink: 0 }}>
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.full_name || 'Profile avatar'}
+                    onError={() => setAvatarError(true)}
+                  />
+                </span>
+              ) : (
+                <Avatar name={profile.full_name} size="lg" />
+              )}
+              <div className="field" style={{ flex: 1 }}>
+                <label htmlFor="avatar_url">Avatar URL</label>
+                <input
+                  id="avatar_url"
+                  type="url"
+                  value={profile.avatar_url ?? ''}
+                  onChange={(e) => {
+                    setAvatarError(false);
+                    setProfile({ ...profile, avatar_url: e.target.value });
+                  }}
+                  placeholder="https://example.com/photo.jpg"
+                />
+              </div>
+            </div>
+
             <div className="field">
               <label htmlFor="full_name">Full name</label>
               <input
@@ -115,6 +155,17 @@ export const ProfilePage: React.FC = () => {
                 value={profile.full_name ?? ''}
                 onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
                 required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="username">Username</label>
+              <input
+                id="username"
+                type="text"
+                value={profile.username ?? ''}
+                onChange={(e) => setProfile({ ...profile, username: e.target.value })}
+                placeholder="e.g. ali_dev"
               />
             </div>
 
@@ -129,6 +180,27 @@ export const ProfilePage: React.FC = () => {
                 required
               />
             </div>
+
+            <div className="field">
+              <label htmlFor="year_of_study">Year of study</label>
+              <select
+                id="year_of_study"
+                value={profile.year_of_study ?? ''}
+                onChange={(e) =>
+                  setProfile({
+                    ...profile,
+                    year_of_study: e.target.value === '' ? null : e.target.value,
+                  })
+                }
+              >
+                <option value="">Select year</option>
+                <option value="1">1st Year</option>
+                <option value="2">2nd Year</option>
+                <option value="3">3rd Year</option>
+                <option value="4">4th Year</option>
+                <option value="5">Graduate / Other</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -138,6 +210,17 @@ export const ProfilePage: React.FC = () => {
             <p>Your goals and what you would like to learn or teach.</p>
           </div>
           <div className="form-section-fields">
+            <div className="field">
+              <label htmlFor="availability">Availability</label>
+              <input
+                id="availability"
+                type="text"
+                value={profile.availability ?? ''}
+                onChange={(e) => setProfile({ ...profile, availability: e.target.value })}
+                placeholder="e.g. Weekdays 18:00–21:00"
+              />
+            </div>
+
             <div className="field">
               <label htmlFor="bio">Bio and mentorship goals</label>
               <textarea
