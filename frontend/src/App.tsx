@@ -14,17 +14,7 @@ import MatchingPage from './features/matching/MatchingPage'
 import RequestsPage from './features/requests/RequestsPage'
 import SessionsPage from './features/sessions/SessionsPage'
 import NotificationsPage from './features/notifications/NotificationsPage'
-
-// Temporary page for routes whose page is not finished yet.
-// Replace with the real component when the owner merges it.
-function ComingSoon({ title }: { title: string }) {
-  return (
-    <section className="coming-soon">
-      <h1>{title}</h1>
-      <p>This page is still being built.</p>
-    </section>
-  );
-}
+import SkillsPage from './features/skills/SkillsPage'
 
 function ProtectedRoute() {
   const { user, loading } = useAuth();
@@ -67,7 +57,7 @@ export default function App() {
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/skills" element={<ComingSoon title="Skills" />} />
+          <Route path="/skills" element={<SkillsPage />} />
           <Route path="/matching" element={<MatchingPage />} />
           <Route path="/requests" element={<RequestsPage />} />
           <Route path="/sessions" element={<SessionsPage />} />

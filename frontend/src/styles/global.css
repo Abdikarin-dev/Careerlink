@@ -654,3 +654,60 @@ img {
 .dashboard-cta p {
   margin: 0.25rem 0 1rem;
 }
+
+/* skills page */
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.skill-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.skill-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--color-bg);
+  border-radius: 10px;
+}
+
+.skill-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.skill-item .session-meta {
+  margin: 0.1rem 0 0;
+}
+
+.skill-remove {
+  background: none;
+  border: none;
+  color: var(--color-error);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+.skill-remove:hover {
+  background: var(--color-error-bg);
+}
+
+.skill-empty {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  margin: 1rem 0 0;
+}
