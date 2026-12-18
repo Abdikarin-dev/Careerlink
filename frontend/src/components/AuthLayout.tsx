@@ -21,7 +21,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 
       <aside className="auth-aside">
         <div className="auth-aside-inner">
-          <Logo className="auth-aside-logo" size={32} />
+          <Logo className="auth-aside-logo" size={32} variant="light" />
           <h2>Learn from peers. Teach what you know.</h2>
           <p>A skill exchange built for university students.</p>
 
