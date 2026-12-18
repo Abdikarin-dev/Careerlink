@@ -8,12 +8,17 @@
 
 /* 1. Tokens ---------------------------------------------------------------- */
 :root {
-  /* brand */
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-primary-soft: #eef2ff;
-  --color-primary-border: #c7d2fe;
-  --color-primary-ring: rgba(79, 70, 229, 0.22);
+  /* brand (sampled from the CareerLink logo) */
+  --brand-navy: #0e263f;
+  --brand-blue: #2364b4;
+  --brand-blue-light: #bfdbfe;
+  --gradient-brand: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-blue) 100%);
+
+  --color-primary: var(--brand-blue);
+  --color-primary-hover: #1b4f91;
+  --color-primary-soft: #eaf2fc;
+  --color-primary-border: #bcd4f2;
+  --color-primary-ring: rgba(35, 100, 180, 0.25);
 
   /* status */
   --color-success: #16a34a;
@@ -47,6 +52,7 @@
   --slate-900: #0f172a;
 
   --color-text: var(--slate-900);
+  --color-heading: var(--brand-navy);
   --color-text-secondary: var(--slate-700);
   --color-text-muted: var(--slate-600);
   --color-text-subtle: var(--slate-500);
@@ -147,7 +153,7 @@ h3,
 h4 {
   margin: 0 0 var(--space-2);
   line-height: 1.25;
-  color: var(--color-text);
+  color: var(--color-heading);
   letter-spacing: -0.015em;
   font-weight: var(--weight-semibold);
 }
@@ -249,7 +255,7 @@ img {
 .btn-primary {
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 2px rgba(14, 38, 63, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -442,8 +448,6 @@ label {
 
 .logo-mark {
   flex-shrink: 0;
-  border-radius: 9px;
-  box-shadow: 0 2px 6px -1px rgba(79, 70, 229, 0.45);
 }
 
 .logo-wordmark {
@@ -453,8 +457,21 @@ label {
   line-height: 1;
 }
 
+.logo-wordmark-main {
+  color: var(--brand-navy);
+}
+
 .logo-wordmark-accent {
-  color: var(--color-primary);
+  color: var(--brand-blue);
+}
+
+/* light variant for dark or coloured backgrounds */
+.logo-light .logo-wordmark-main {
+  color: #fff;
+}
+
+.logo-light .logo-wordmark-accent {
+  color: var(--brand-blue-light);
 }
 
 /* cards */
@@ -572,7 +589,7 @@ label {
   font-size: var(--text-md);
 }
 
-.avatar-tone-0 { background: #e0e7ff; color: #4338ca; }
+.avatar-tone-0 { background: var(--color-primary-soft); color: var(--brand-navy); }
 .avatar-tone-1 { background: #ede9fe; color: #6d28d9; }
 .avatar-tone-2 { background: #e0f2fe; color: #0369a1; }
 .avatar-tone-3 { background: #dcfce7; color: #15803d; }
@@ -843,7 +860,7 @@ label {
 }
 
 .tone-indigo { background: var(--color-primary-soft); color: var(--color-primary); }
-.tone-violet { background: #f5f3ff; color: #7c3aed; }
+.tone-violet { background: #e7ecf2; color: var(--brand-navy); }
 .tone-sky { background: var(--color-info-soft); color: var(--color-info); }
 .tone-green { background: var(--color-success-soft); color: var(--color-success); }
 .tone-amber { background: var(--color-warning-soft); color: var(--color-warning); }
@@ -948,7 +965,7 @@ label {
   height: 1.75rem;
   padding: 0 var(--space-2);
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  background: var(--gradient-brand);
   color: #fff;
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
@@ -1578,9 +1595,9 @@ label {
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(40rem 30rem at 110% -10%, rgba(167, 139, 250, 0.55), transparent 60%),
-    radial-gradient(30rem 24rem at -10% 110%, rgba(56, 189, 248, 0.35), transparent 60%),
-    linear-gradient(150deg, #4338ca 0%, #4f46e5 45%, #6d28d9 100%);
+    radial-gradient(40rem 30rem at 110% -10%, rgba(96, 165, 250, 0.35), transparent 60%),
+    radial-gradient(30rem 24rem at -10% 110%, rgba(56, 189, 248, 0.18), transparent 60%),
+    linear-gradient(150deg, var(--brand-navy) 0%, #163e6e 45%, var(--brand-blue) 100%);
 }
 
 /* faint grid texture */
@@ -1605,13 +1622,6 @@ label {
   margin-bottom: var(--space-10);
 }
 
-.auth-aside-logo .logo-wordmark-accent {
-  color: #c7d2fe;
-}
-
-.auth-aside-logo .logo-mark {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 8px 20px -6px rgba(15, 23, 42, 0.5);
-}
 
 .auth-aside h2 {
   color: #fff;
@@ -1715,7 +1725,7 @@ label {
 /* landing */
 .landing {
   background:
-    radial-gradient(70rem 40rem at 75% -10%, rgba(99, 102, 241, 0.12), transparent 65%),
+    radial-gradient(70rem 40rem at 75% -10%, rgba(35, 100, 180, 0.12), transparent 65%),
     var(--color-bg);
 }
 
@@ -1797,7 +1807,7 @@ label {
 }
 
 .text-gradient {
-  background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
+  background: linear-gradient(120deg, var(--brand-navy) 0%, var(--brand-blue) 70%, #3b82f6 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -2056,11 +2066,11 @@ label {
   height: 2.25rem;
   margin-bottom: var(--space-4);
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  background: var(--gradient-brand);
   color: #fff;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  box-shadow: 0 6px 14px -4px rgba(79, 70, 229, 0.5);
+  box-shadow: 0 6px 14px -4px rgba(35, 100, 180, 0.5);
 }
 
 .step h3 {
@@ -2158,9 +2168,9 @@ label {
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(30rem 20rem at 100% 0%, rgba(167, 139, 250, 0.6), transparent 60%),
-    linear-gradient(135deg, #4338ca, #6d28d9);
-  box-shadow: 0 30px 60px -24px rgba(79, 70, 229, 0.55);
+    radial-gradient(30rem 20rem at 100% 0%, rgba(96, 165, 250, 0.4), transparent 60%),
+    var(--gradient-brand);
+  box-shadow: 0 30px 60px -24px rgba(14, 38, 63, 0.55);
 }
 
 .cta-band h2 {
@@ -2263,7 +2273,7 @@ label {
   text-align: center;
   padding: var(--space-6);
   background:
-    radial-gradient(50rem 30rem at 50% 0%, rgba(99, 102, 241, 0.12), transparent 70%),
+    radial-gradient(50rem 30rem at 50% 0%, rgba(35, 100, 180, 0.12), transparent 70%),
     var(--color-bg);
 }
 
@@ -2277,7 +2287,7 @@ label {
   letter-spacing: -0.06em;
   line-height: 1;
   margin-bottom: var(--space-2);
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  background: var(--gradient-brand);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -2565,8 +2575,8 @@ label {
 .profile-cover {
   height: 7rem;
   background:
-    radial-gradient(20rem 10rem at 90% 0%, rgba(167, 139, 250, 0.7), transparent 70%),
-    linear-gradient(120deg, #6366f1, #4f46e5 50%, #7c3aed);
+    radial-gradient(20rem 10rem at 90% 0%, rgba(96, 165, 250, 0.45), transparent 70%),
+    linear-gradient(120deg, var(--brand-navy), var(--brand-blue));
 }
 
 .profile-hero-body {

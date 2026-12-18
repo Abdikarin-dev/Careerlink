@@ -1,5 +1,6 @@
-import { useId } from 'react'
 import { Link } from 'react-router-dom'
+
+export type LogoVariant = 'default' | 'light'
 
 export interface LogoProps {
   /** Wrap the logo in a link to this route */
@@ -8,49 +9,56 @@ export interface LogoProps {
   size?: number
   /** Show the "CareerLink" wordmark next to the mark */
   showWordmark?: boolean
+  /** "light" is for dark or coloured backgrounds: white + light-blue instead of navy + blue */
+  variant?: LogoVariant
   className?: string
 }
 
-/** Two linked nodes on an indigo gradient tile. Matches public/favicon.svg. */
-export function LogoMark({ size = 28 }: { size?: number }) {
-  // useId can contain characters that break url(#...) references, so keep it to safe ones
-  const gradientId = `cl-logo-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+/**
+ * One link of the mark: a ring that opens towards the top right and runs out into a
+ * 45° bar. The second link is the same shape turned 180°, so the two interlock.
+ */
+const LINK_PATH = 'M-43.5 -41.5A85 85 0 1 0 -27.9 91.1L94.2 -31L43.3 -31L-53.4 65.6A49 49 0 1 1 -70.3 -14.7Z'
 
+// width / height of the mark's viewBox
+const MARK_RATIO = 352 / 238
+
+const MARK_COLORS: Record<LogoVariant, { left: string; right: string }> = {
+  default: { left: '#0e263f', right: '#2364b4' },
+  light: { left: '#ffffff', right: '#bfdbfe' },
+}
+
+/** Two interlocking links: navy on the left, blue on the right. Matches public/favicon.svg. */
+export function LogoMark({ size = 28, variant = 'default' }: { size?: number; variant?: LogoVariant }) {
+  const colors = MARK_COLORS[variant]
   return (
     <svg
       className="logo-mark"
-      viewBox="0 0 32 32"
-      width={size}
+      viewBox="-176 -119 352 238"
+      width={Math.round(size * MARK_RATIO)}
       height={size}
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#6366f1" />
-          <stop offset="0.55" stopColor="#4f46e5" />
-          <stop offset="1" stopColor="#7c3aed" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${gradientId})`} />
-      <circle cx="19.5" cy="16" r="5.25" fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="2.75" />
-      <circle cx="12.5" cy="16" r="5.25" fill="none" stroke="#fff" strokeWidth="2.75" />
+      <path fill={colors.left} d={LINK_PATH} />
+      <path fill={colors.right} d={LINK_PATH} transform="rotate(180)" />
     </svg>
   )
 }
 
-export function Logo({ to, size = 28, showWordmark = true, className }: LogoProps) {
+export function Logo({ to, size = 28, showWordmark = true, variant = 'default', className }: LogoProps) {
   const content = (
     <>
-      <LogoMark size={size} />
+      <LogoMark size={size} variant={variant} />
       {showWordmark && (
         <span className="logo-wordmark">
-          Career<span className="logo-wordmark-accent">Link</span>
+          <span className="logo-wordmark-main">Career</span>
+          <span className="logo-wordmark-accent">Link</span>
         </span>
       )}
     </>
   )
-  const classes = ['logo', className].filter(Boolean).join(' ')
+  const classes = ['logo', variant === 'light' && 'logo-light', className].filter(Boolean).join(' ')
 
   if (to) {
     return (
