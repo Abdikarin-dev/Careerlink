@@ -3563,6 +3563,17 @@ label {
   }
 }
 
+/* empty offered/requested skill on a request */
+.skill-unspecified {
+  color: var(--slate-500);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.row-meta .skill-unspecified {
+  font-size: inherit;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

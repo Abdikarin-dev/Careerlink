@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Sidebar from '../components/Sidebar'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../lib/supabase'
 import { getNotifications } from '../features/notifications/notificationsService'
+import type { LayoutContext } from './layoutContext'
 
 interface NavbarProfile {
   full_name: string
@@ -30,6 +31,9 @@ export default function DashboardLayout() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [profile, setProfile] = useState<NavbarProfile | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
+  // bumped by the profile page after a save so the name and avatar update straight away
+  const [profileVersion, setProfileVersion] = useState(0)
+  const refreshProfile = useCallback(() => setProfileVersion((v) => v + 1), [])
 
   const userId = user?.id
 
@@ -50,7 +54,7 @@ export default function DashboardLayout() {
     return () => {
       active = false
     }
-  }, [userId, location.pathname])
+  }, [userId, location.pathname, profileVersion])
 
   // unread count for the bell, refreshed on page change like the profile above
   useEffect(() => {
@@ -121,7 +125,7 @@ export default function DashboardLayout() {
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
         />
         <main className="app-content">
-          <Outlet />
+          <Outlet context={{ refreshProfile } satisfies LayoutContext} />
         </main>
       </div>
     </div>

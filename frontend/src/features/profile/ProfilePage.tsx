@@ -4,12 +4,14 @@ import { Loading } from '../../components/Loading';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
 import { useAuth } from '../../hooks/useAuth';
+import { useLayoutContext } from '../../layouts/layoutContext';
 import { getProfile, updateProfile, type UserProfile } from './profileService';
 
 export const ProfilePage: React.FC = () => {
   const { user } = useAuth();
   const userId = user?.id;
   const authEmail = user?.email ?? '';
+  const layout = useLayoutContext();
 
   const [profile, setProfile] = useState<UserProfile>({
     id: userId ?? 'current-user',
@@ -65,6 +67,7 @@ export const ProfilePage: React.FC = () => {
       });
       setProfile({ ...updated, email: authEmail || updated.email });
       setAvatarError(false);
+      layout?.refreshProfile();
       setStatusMessage('Profile saved successfully.');
     } catch {
       setStatusMessage('Could not save profile changes.');
