@@ -198,14 +198,22 @@ function RequestCard({ request, direction, userId, onChanged }: RequestCardProps
       <div className="swap">
         <span className="swap-side">
           <span className="swap-label">You teach</span>
-          <span className="chip chip-teach">{youTeach ?? 'Nothing specific'}</span>
+          {youTeach ? (
+            <span className="chip chip-teach">{youTeach}</span>
+          ) : (
+            <span className="skill-unspecified">Not specified</span>
+          )}
         </span>
         <span className="swap-arrow" aria-hidden="true">
           ⇄
         </span>
         <span className="swap-side">
           <span className="swap-label">You learn</span>
-          <span className="chip chip-learn">{youLearn ?? 'Nothing specific'}</span>
+          {youLearn ? (
+            <span className="chip chip-learn">{youLearn}</span>
+          ) : (
+            <span className="skill-unspecified">Not specified</span>
+          )}
         </span>
       </div>
 

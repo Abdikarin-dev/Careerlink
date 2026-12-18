@@ -289,9 +289,7 @@ export default function DashboardPage() {
             <ul className="row-list">
               {recentRequests.map(({ request, direction }) => {
                 const partner = direction === 'incoming' ? request.sender : request.receiver
-                const skills = [request.offeredSkillName, request.requestedSkillName]
-                  .filter(Boolean)
-                  .join(' ⇄ ')
+                const hasSkills = Boolean(request.offeredSkillName || request.requestedSkillName)
                 return (
                   <li key={request.id} className="row">
                     <Avatar name={partner?.full_name} src={partner?.avatar_url} size="md" />
@@ -302,7 +300,14 @@ export default function DashboardPage() {
                       </p>
                       <p className="row-meta">
                         {formatDate(request.created_at)}
-                        {skills && <> · {skills}</>}
+                        {hasSkills && (
+                          <>
+                            {' · '}
+                            <SkillName name={request.offeredSkillName} />
+                            {' ⇄ '}
+                            <SkillName name={request.requestedSkillName} />
+                          </>
+                        )}
                       </p>
                     </div>
                     <span className={`status-badge status-${request.status}`}>{request.status}</span>
@@ -322,4 +327,9 @@ export default function DashboardPage() {
       </section>
     </section>
   )
+}
+
+// a skill name, or muted "Not specified" when the request left it empty
+function SkillName({ name }: { name: string | null | undefined }) {
+  return name ? <>{name}</> : <span className="skill-unspecified">Not specified</span>
 }
