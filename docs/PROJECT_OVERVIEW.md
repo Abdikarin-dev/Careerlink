@@ -2,7 +2,7 @@
 
 ## 1. Problem
 
-Students often have skills that their peers need, such as coding, languages, or design, but no simple way to find each other, agree on an exchange, and keep track of it. Informal arrangements through group chats are hard to match, schedule, and follow up on. [Confirm or reword with the team's agreed problem statement.]
+Students often have skills that their peers need, such as coding, languages, or design, but no simple way to find each other, agree on an exchange, and keep track of it. Informal arrangements through group chats are hard to match, schedule, and follow up on.
 
 CareerLink is a peer-to-peer skill exchange platform where students list the skills they offer and want, find compatible peers, send exchange requests, schedule sessions, and receive notifications.
 
@@ -12,10 +12,10 @@ CareerLink is a peer-to-peer skill exchange platform where students list the ski
 - Let students list the skills they offer and want.
 - Match students whose offered skills meet another student's wanted skills.
 - Let students send, accept, and decline exchange requests, and exchange messages.
-- Let students schedule, complete, and cancel sessions, and rate each other.
+- Let students schedule, complete, and cancel sessions, with learners rating their mentor after a session.
 - Notify users about requests and session updates, with mark as read.
 - Support secure registration, login, and password reset.
-- [Add any measurable targets the team agreed on.]
+- Reach these measurable targets: the full flow (register, add skills, get matched, send a request, schedule a session, leave a rating) works on the live site, all 10 user stories pass user acceptance testing, and CI is green on main.
 
 ## 3. Scope
 
@@ -24,15 +24,17 @@ CareerLink is a peer-to-peer skill exchange platform where students list the ski
 - User profile: name, username, major, year of study, availability, bio, avatar (US-03)
 - Skills offered and wanted (US-04)
 - Skill matching, exchange requests (send, accept, decline), and messages (US-05, US-06, US-07)
-- Session scheduling, session completion and cancellation, and ratings (US-08, US-10)
+- Session scheduling, session completion and cancellation, and ratings from learners to mentors (US-08, US-10)
 - Notifications with mark as read (US-09)
 - Deployment to a live Vercel URL with Supabase as the backend
 
 **Out of scope:**
-- [Payments or credits for sessions]
-- [Video calls]
-- [Mobile app]
-- [Other items the team agreed to defer]
+- Payments or credits for sessions
+- Video calls
+- Mobile app
+- Real-time chat (messages refresh when the conversation is reopened)
+- Admin panel
+- Email notifications (in-app notifications only)
 
 **Constraints:**
 - Academic timeline: code freeze on December 19, live deployment and end-to-end testing on December 20, final report and presentation by December 22 and 23.
@@ -47,7 +49,11 @@ CareerLink is a peer-to-peer skill exchange platform where students list the ski
 
 ## 5. Related Work
 
-[Add two or three existing platforms or apps that offer similar exchanges or skill matching. For each, write one sentence on what it does and one on how CareerLink differs.]
+- **Skillshare:** paid video courses, with no peer-to-peer skill exchange.
+- **Simbi:** bartering services for credits, not focused on students.
+- **LinkedIn:** professional networking, with no skill matching.
+
+CareerLink differs by being free, student-only, and built around two-way skill matching.
 
 ## 6. Success Criteria
 
