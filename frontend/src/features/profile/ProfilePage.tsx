@@ -5,6 +5,7 @@ import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
 import { useAuth } from '../../hooks/useAuth';
 import { useLayoutContext } from '../../layouts/layoutContext';
+import { ReviewsCard } from './ReviewsCard';
 import { getProfile, updateProfile, type UserProfile } from './profileService';
 
 export const ProfilePage: React.FC = () => {
@@ -270,6 +271,8 @@ export const ProfilePage: React.FC = () => {
           </Button>
         </div>
       </form>
+
+      {userId && <ReviewsCard userId={userId} />}
     </section>
   );
 };

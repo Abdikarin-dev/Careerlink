@@ -16,11 +16,20 @@ export interface SkillOption {
   name: string
 }
 
+export interface SessionReview {
+  rating: number
+  feedback: string | null
+  created_at: string
+}
+
 export interface SessionWithDetails extends SessionRow {
   partner: Peer | null
   myRole: SessionRole
   skillName: string | null
-  myRating: number | null
+  // Only the learner reviews the mentor, once per session.
+  // learnerReview is that review: written by me when I'm the learner,
+  // or about me when I'm the mentor. null until the learner submits it.
+  learnerReview: SessionReview | null
 }
 
 export interface NewSessionInput {
@@ -68,11 +77,12 @@ export async function getMySessions(userId: string): Promise<SessionWithDetails[
     skills = data ?? []
   }
 
+  // reviews I wrote (as learner) and reviews written about me (as mentor)
   const { data: reviews, error: reviewsError } = await supabase
     .from('session_reviews')
-    .select('session_id, rating')
-    .eq('reviewer_id', userId)
+    .select('session_id, reviewer_id, reviewee_id, rating, feedback, created_at')
     .in('session_id', sessionIds)
+    .or(`reviewer_id.eq.${userId},reviewee_id.eq.${userId}`)
   if (reviewsError) throw reviewsError
 
   return sessions.map((session) => {
@@ -83,9 +93,28 @@ export async function getMySessions(userId: string): Promise<SessionWithDetails[
       myRole: isMentor ? 'mentor' : 'learner',
       partner: profiles?.find((p) => p.id === partnerId) ?? null,
       skillName: skills.find((s) => s.id === session.skill_id)?.name ?? null,
-      myRating: reviews?.find((r) => r.session_id === session.id)?.rating ?? null,
+      learnerReview: findLearnerReview(reviews ?? [], session),
     }
   })
+}
+
+interface ReviewRow extends SessionReview {
+  session_id: string
+  reviewer_id: string
+  reviewee_id: string
+}
+
+// the learner's review of the mentor; any older mentor-to-learner review is ignored
+function findLearnerReview(reviews: ReviewRow[], session: SessionRow): SessionReview | null {
+  const review = reviews.find(
+    (r) =>
+      r.session_id === session.id &&
+      r.reviewer_id === session.learner_id &&
+      r.reviewee_id === session.mentor_id,
+  )
+  return review
+    ? { rating: review.rating, feedback: review.feedback, created_at: review.created_at }
+    : null
 }
 
 export async function getPeers(userId: string): Promise<Peer[]> {

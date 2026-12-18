@@ -6,6 +6,7 @@ import { PageSkeleton } from '../../components/Loading'
 import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icon'
 import { EmptyState } from '../../components/EmptyState'
+import { RatingStars } from '../../components/RatingStars'
 import {
   createSession,
   getMySessions,
@@ -14,7 +15,13 @@ import {
   submitReview,
   updateSessionStatus,
 } from './sessionsService'
-import type { Peer, SessionRole, SessionWithDetails, SkillOption } from './sessionsService'
+import type {
+  Peer,
+  SessionReview,
+  SessionRole,
+  SessionWithDetails,
+  SkillOption,
+} from './sessionsService'
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString(undefined, {
@@ -247,13 +254,16 @@ function ReviewForm({ session, userId, onSaved }: ReviewFormProps) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const mentorName = session.partner?.full_name ?? 'your mentor'
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!session.partner) return
+    // only the learner reviews, and the reviewee is always the mentor
+    if (session.myRole !== 'learner') return
     setError('')
     setSaving(true)
     try {
-      await submitReview(session.id, userId, session.partner.id, rating, feedback.trim())
+      await submitReview(session.id, userId, session.mentor_id, rating, feedback.trim())
       onSaved()
     } catch (err) {
       setError(errorText(err))
@@ -264,8 +274,12 @@ function ReviewForm({ session, userId, onSaved }: ReviewFormProps) {
 
   return (
     <form className="review-form" onSubmit={handleSubmit}>
+      <div>
+        <p className="review-form-title">How was {mentorName} as a mentor?</p>
+        <p className="review-form-hint">Rate their teaching quality. You can only review once.</p>
+      </div>
       {error && <div className="alert alert-error">{error}</div>}
-      <div className="stars" role="radiogroup" aria-label="Rating">
+      <div className="stars" role="radiogroup" aria-label="Teaching quality">
         {[1, 2, 3, 4, 5].map((value) => (
           <button
             key={value}
@@ -282,12 +296,48 @@ function ReviewForm({ session, userId, onSaved }: ReviewFormProps) {
         rows={2}
         value={feedback}
         onChange={(e) => setFeedback(e.target.value)}
-        placeholder={`How was your session with ${session.partner?.full_name ?? 'your peer'}?`}
+        aria-label="Feedback (optional)"
+        placeholder={`What did ${mentorName} explain well? What could be clearer?`}
       />
       <Button type="submit" size="sm" isLoading={saving}>
-        Submit rating
+        Submit review
       </Button>
     </form>
+  )
+}
+
+function ReviewSummary({ label, review }: { label: string; review: SessionReview }) {
+  return (
+    <div className="session-review">
+      <p className="session-review-label">{label}</p>
+      <span className="rating">
+        <RatingStars rating={review.rating} />
+        <span>{review.rating}/5</span>
+      </span>
+      {review.feedback && <blockquote className="quote">{review.feedback}</blockquote>}
+    </div>
+  )
+}
+
+function CompletedReview({ session, userId, onSaved }: ReviewFormProps) {
+  const partnerName = session.partner?.full_name ?? 'Unknown student'
+
+  if (session.myRole === 'learner') {
+    return session.learnerReview ? (
+      <ReviewSummary label={`Your review of ${partnerName}`} review={session.learnerReview} />
+    ) : (
+      <ReviewForm session={session} userId={userId} onSaved={onSaved} />
+    )
+  }
+
+  // mentors don't review; they see what their learner said
+  return session.learnerReview ? (
+    <ReviewSummary label={`${partnerName}'s review of you`} review={session.learnerReview} />
+  ) : (
+    <div className="session-review">
+      <p className="session-review-label">{`${partnerName}'s review of you`}</p>
+      <p className="session-review-empty">Not reviewed yet</p>
+    </div>
   )
 }
 
@@ -380,15 +430,9 @@ function SessionCard({ session, userId, onChanged }: SessionCardProps) {
           </div>
         )}
 
-        {session.status === 'completed' &&
-          (session.myRating ? (
-            <p className="session-rated">
-              <Icon name="star" size={15} className="is-filled" />
-              You rated this session {session.myRating}/5
-            </p>
-          ) : (
-            <ReviewForm session={session} userId={userId} onSaved={onChanged} />
-          ))}
+        {session.status === 'completed' && (
+          <CompletedReview session={session} userId={userId} onSaved={onChanged} />
+        )}
       </div>
     </article>
   )
@@ -430,7 +474,7 @@ export default function SessionsPage() {
     return (
       <PageSkeleton
         title="Sessions"
-        subtitle="Plan learning sessions with your peers and rate them afterwards."
+        subtitle="Plan learning sessions with your peers. Learners review their mentor afterwards."
         label="Loading sessions..."
       />
     )
@@ -441,7 +485,7 @@ export default function SessionsPage() {
       <div className="page-header">
         <div>
           <h1>Sessions</h1>
-          <p>Plan learning sessions with your peers and rate them afterwards.</p>
+          <p>Plan learning sessions with your peers. Learners review their mentor afterwards.</p>
         </div>
         {!showForm && (
           <Button icon="plus" onClick={() => setShowForm(true)}>
@@ -502,7 +546,7 @@ export default function SessionsPage() {
           </EmptyState>
         ) : (
           <EmptyState icon="check" title="No past sessions yet">
-            Completed and cancelled sessions show up here, so you can rate them.
+            Completed and cancelled sessions show up here. As a learner, you can review your mentor.
           </EmptyState>
         )
       ) : (
