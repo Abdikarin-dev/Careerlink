@@ -4,7 +4,7 @@
 
 CareerLink is a student-focused peer-to-peer skill exchange and mentorship platform. Students can list skills they offer and want to learn, match with compatible peers, send exchange requests, schedule sessions, and leave ratings and feedback.
 
----
+----
 
 ## My Role
 
