@@ -8,7 +8,7 @@ CareerLink is a student-focused peer-to-peer skill exchange and mentorship platf
 
 ## My Role
 
-**Abdikarin Mohamed Adan** — *Scrum Master & Backend / DevOps Lead*
+**Abdikarin-dev** — *Scrum Master & Backend / DevOps Lead*
 
 - **Supabase & Database:** Set up PostgreSQL tables, RLS security policies, matching functions, and seed data.
 - **CI/CD & Deployment:** Built the GitHub Actions pipeline, locked `main` with PR rules, and deployed to Vercel.
